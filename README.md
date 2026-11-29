@@ -56,7 +56,7 @@ When the data key expires, use **Replace shared key** in the same panel. Everyon
 
 Guests answer at `rsvp.html?side=groom` or `rsvp.html?side=bride` (Korean/English, no login). Replies go to a Google Sheet the admin owns via a small Apps Script (Settings → RSVP form shows the code, with a secret, and the four setup steps). The site reads the sheet with the secret and adds or updates guests automatically; re-submitting updates the same guest. The public `rsvp.json` holds only the form endpoint and the couple's names, date and venue.
 
-Short link to the site: https://is.gd/mhkw_wedding
+Short link to the site: https://is.gd/Kadvj3
 
 ## Updating prices
 
