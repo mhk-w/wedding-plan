@@ -114,14 +114,25 @@
       } catch (err) { UI.toast('Search failed', { err: true }); }
     });
 
-    // route list
+    // itinerary: stops in order, with that stop's days underneath; flights at the start and end
     const r = route();
+    const days = S().list('hmItin').slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    const flights = S().list('hmBook').filter((b) => (b.type || 'flight') === 'flight').sort((a, b) => (a.date < b.date ? -1 : 1));
+    const flightRow = (f) => h('div.hm-flight', h('span', '✈️'), h('span', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 600, fontSize: '.86rem' } }, f.item), h('div.tiny.muted', `${f.date ? U.fmtDate(f.date, { month: 'short', day: 'numeric' }) + ' · ' : ''}${UI.pill ? (CABINS.find((c) => c.value === f.cabin) || {}).label || '' : ''}${f.points ? ' · ' + U.num(f.points).toLocaleString() + ' mi × ' + U.num(f.people, 2) : ''}`)));
+    const firstDay = r.length ? U.iso(r[0].from) : '';
     U.append(side, [
-      h('div.small', { style: { fontWeight: 650, marginBottom: '6px' } }, `Route · ${U.sum(r, (x) => x.n)} nights`),
-      r.length ? h('div.stack', { style: { gap: '4px' } }, r.map((x, i) => h('button.hm-stop', { type: 'button', on: { click: () => focus(x.s) } },
-        h('span.hm-num', String(i + 1)),
-        h('span', { style: { minWidth: 0, flex: 1, textAlign: 'left' } }, h('div', { style: { fontWeight: 600 } }, x.s.name), h('div.tiny.muted', `${U.fmtDate(x.from, { month: 'short', day: 'numeric' })}${x.n ? ' – ' + U.fmtDate(x.to, { month: 'short', day: 'numeric' }) + ' · ' + x.n + 'n' : ''}${x.hotel ? ' · 🏨 ' + x.hotel.name : ''}`)),
-        h('span.hm-reorder', h('span', { title: 'Move up', on: { click: (e) => { e.stopPropagation(); move(x.s, -1); } } }, '▲'), h('span', { title: 'Move down', on: { click: (e) => { e.stopPropagation(); move(x.s, 1); } } }, '▼'))))) : h('div.muted.small', 'Add stops (type “Stop”) to draw the route.'),
+      h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '8px' } }, h('div', { style: { fontWeight: 700 } }, 'Itinerary'), h('span.tiny.muted', `${U.sum(r, (x) => x.n)} nights · ${r.length ? U.fmtDate(r[0].from, { month: 'short', day: 'numeric' }) + ' – ' + U.fmtDate(r[r.length - 1].to, { month: 'short', day: 'numeric' }) : ''}`)),
+      flights.filter((f) => !firstDay || f.date <= firstDay).map(flightRow),
+      r.length ? h('div.stack', { style: { gap: '6px' } }, r.map((x, i) => {
+        const inStop = days.filter((d) => d.date >= U.iso(x.from) && d.date < U.iso(x.to));
+        return h('div.hm-stopwrap',
+          h('button.hm-stop', { type: 'button', on: { click: () => focus(x.s) } },
+            h('span.hm-num', String(i + 1)),
+            h('span', { style: { minWidth: 0, flex: 1, textAlign: 'left' } }, h('div', { style: { fontWeight: 650 } }, x.s.name), h('div.tiny.muted', `${U.fmtDate(x.from, { month: 'short', day: 'numeric' })}${x.n ? ' – ' + U.fmtDate(x.to, { month: 'short', day: 'numeric' }) + ' · ' + x.n + ' night' + (x.n > 1 ? 's' : '') : ''}`), x.hotel ? h('div.tiny', '🏨 ' + x.hotel.name) : null),
+            h('span.hm-reorder', h('span', { title: 'Move up', on: { click: (e) => { e.stopPropagation(); move(x.s, -1); } } }, '▲'), h('span', { title: 'Move down', on: { click: (e) => { e.stopPropagation(); move(x.s, 1); } } }, '▼'))),
+          inStop.length ? h('div.hm-days', inStop.map((d) => h('div.hm-day', { tabindex: '0', on: { click: () => UI.record(dayCfg(), d) } }, h('span.hm-date', U.fmtDate(d.date, { month: 'short', day: 'numeric' })), h('span', d.plan || d.place, d.food ? h('span.muted', ' · 🍽 ' + d.food) : null)))) : null);
+      })) : h('div.muted.small', 'Add stops (type “Stop”) to draw the route.'),
+      flights.filter((f) => firstDay && f.date > firstDay).map(flightRow),
       h('div.divider'),
       budgetMini(),
     ]);
@@ -141,12 +152,17 @@
     loadLeaflet().then((L) => {
       U.clear(el);
       map = L.map(el, { zoomControl: true, scrollWheelZoom: true });
+      const esri = (path, attr) => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' + path + '/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: attr || 'Tiles © Esri' });
       const layers = {
-        'Streets': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }),
+        'Light grey': L.layerGroup([esri('Canvas/World_Light_Gray_Base', 'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap'), esri('Canvas/World_Light_Gray_Reference', '')]),
+        'Dark grey': L.layerGroup([esri('Canvas/World_Dark_Gray_Base', 'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap'), esri('Canvas/World_Dark_Gray_Reference', '')]),
+        'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }),
+        'OSM Humanitarian': L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors, tiles HOT / OSM France' }),
+        'Streets (Esri)': esri('World_Street_Map'),
         'Terrain': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)' }),
         'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri' }),
       };
-      const pick = S().prefs().hmLayer && layers[S().prefs().hmLayer] ? S().prefs().hmLayer : 'Streets';
+      const pick = S().prefs().hmLayer && layers[S().prefs().hmLayer] ? S().prefs().hmLayer : 'Light grey';
       layers[pick].addTo(map);
       L.control.layers(layers, null, { position: 'topright' }).addTo(map);
       map.on('baselayerchange', (e) => { S().prefs().hmLayer = e.name; U.lsSet('wp.prefs.v1', S().prefs()); });
@@ -164,6 +180,7 @@
         markers[p.id] = m;
       });
       if (mapView) map.setView(mapView.center, mapView.zoom);
+      else if (rl.length > 1) map.fitBounds(L.latLngBounds(rl.map((p) => [p.lat, p.lon])).pad(0.12));
       else if (pts.length) map.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lon])).pad(0.15));
       else map.setView([46.3, 9.5], 6);
       map.on('moveend', () => { mapView = { center: map.getCenter(), zoom: map.getZoom() }; });
@@ -219,6 +236,15 @@
       h('div.meter', { style: { marginTop: '2px' } }, h('div', { style: { width: pct + '%', background: need > have ? 'var(--s8)' : color } })),
       h('div.tiny.muted', need > have ? `Short by ${Math.round(need - have).toLocaleString()}` : `${Math.round(have - need).toLocaleString()} to spare`));
   }
+
+  const dayCfg = () => ({ collection: 'hmItin', fields: [
+    { key: 'place', label: 'Where', type: 'text', minWidth: '140px' },
+    { key: 'date', label: 'Date', type: 'date', width: '150px' },
+    { key: 'plan', label: 'Plan', type: 'text', minWidth: '260px' },
+    { key: 'food', label: 'Eat', type: 'text', minWidth: '160px' },
+    { key: 'stay', label: 'Stay', type: 'text', minWidth: '140px' },
+    { key: 'notes', label: 'Notes', type: 'long' },
+  ], titleKey: 'place' });
 
   /* ---------- views ---------- */
   function routeView() {
@@ -296,21 +322,22 @@
       const rt = route();
       view.appendChild(UI.pageHead('🌴', 'Honeymoon', '신혼여행', 'Italy & Switzerland: route, hotels on Hyatt points, flights on Flying Blue, food, spas and outlets.'));
       view.appendChild(h('div.kcards', { style: { gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' } },
-        h('div.kcard', h('div.k-label', 'Route'), h('div.k-value', rt.length ? rt.map((x) => x.s.name.split(' ')[0]).join(' → ') : '—'), h('div.k-sub', `${t.nights} nights · from ${U.fmtDate(startDate(), { month: 'short', day: 'numeric' })}`)),
+        h('div.kcard', h('div.k-label', 'Route'), h('div.k-value', `${t.nights} nights`), h('div.k-sub', { title: rt.map((x) => x.s.name).join(' → ') }, rt.map((x) => x.s.name.split(' ')[0]).join(' → '))),
         h('div.kcard', h('div.k-label', 'Cash budget'), h('div.k-value', U.krw(t.cash)), h('div.k-sub', U.showUSD() ? U.usd(t.cash) + ' · €' + Math.round(t.cash / U.rate('EUR')).toLocaleString() : '')),
         h('div.kcard', h('div.k-label', 'Flying Blue miles'), h('div.k-value', Math.round(t.amexPts).toLocaleString()), h('div.k-sub', `of ${U.num(prep('amex', 200000)).toLocaleString()} AMEX points`), h('div.meter', h('div', { style: { width: Math.min(100, 100 * t.amexPts / Math.max(1, U.num(prep('amex', 200000)))) + '%', background: t.amexPts > U.num(prep('amex', 200000)) ? 'var(--s8)' : 'var(--s1)' } }))),
         h('div.kcard', h('div.k-label', 'Hyatt points'), h('div.k-value', Math.round(t.hyattPts).toLocaleString()), h('div.k-sub', 'from Chase UR (1:1)')),
         h('div.kcard', h('div.k-label', 'In the wedding budget'), h('div.k-value', hmItem ? U.krw(hmItem.amount) : '—'), h('div.k-sub', hmOpt ? hmOpt.en : ''))));
       if (t.cash > 0 && hmOpt && Math.abs(t.cash - hmItem.amount) > 10000) view.appendChild(h('div', { style: { marginTop: '10px' } }, UI.callout('🔗', h('span', `This plan’s cash cost is ${U.krw(t.cash)}. `, h('a', { href: '#', on: { click: (e) => { e.preventDefault(); S().setKV('overrides', 'price:' + hmOpt.id, Math.round(t.cash)); UI.toast('Budget updated'); } } }, 'Use it in the wedding budget')), 'info')));
-      let current = UI.viewState('honeymoon', 'map');
+      let current = UI.viewState('honeymoon', 'overview');
+      if (current === 'map') current = 'overview';
       const host = h('div');
-      if (current === 'map') host.appendChild(mapBlock());
+      if (current === 'overview') host.appendChild(mapBlock());
       else if (current === 'route') host.appendChild(routeView());
       else if (current === 'flights') host.appendChild(flightsView());
       else if (current === 'places') host.appendChild(placesView());
       else if (current === 'dest') host.appendChild(destView());
       else host.appendChild(h('div.card', UI.checklist({ list: 'hm-pack', placeholder: 'Item' })));
-      view.appendChild(h('div.block', UI.views('honeymoon', [{ id: 'map', icon: '🗺️', label: 'Map' }, { id: 'route', icon: '📅', label: 'Route & days' }, { id: 'flights', icon: '✈️', label: 'Flights & points' }, { id: 'places', icon: '⭐', label: 'Places' }, { id: 'dest', icon: '🌍', label: 'Destinations' }, { id: 'pack', icon: '🧳', label: 'Packing' }], current, (v) => { current = v; WP.render(); }), host));
+      view.appendChild(h('div.block', UI.views('honeymoon', [{ id: 'overview', icon: '🗺️', label: 'Overview' }, { id: 'route', icon: '📅', label: 'Route & days' }, { id: 'flights', icon: '✈️', label: 'Flights & points' }, { id: 'places', icon: '⭐', label: 'Places' }, { id: 'dest', icon: '🌍', label: 'Destinations' }, { id: 'pack', icon: '🧳', label: 'Packing' }], current, (v) => { current = v; WP.render(); }), host));
     },
   };
 })();

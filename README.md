@@ -12,12 +12,12 @@ A shared planning workspace for our Seoul wedding (November 2027), planned from 
 | 💰 | Budget | One line per category (30 customary categories). Click a line to see the options, sources and your own quote. Shows the total, the range, the estimate after 축의금, and who pays |
 | ⚖️ | Scenarios | Saved versions of the budget side by side, plus an explorer that prices every combination of the options you pick |
 | 🏛️ | Venues | SNU Research Park vs SaRang 언약채플: eligibility, booking windows, prices, cost vs guest count, tour checklist |
-| 🤵 👰 | Guests | One list per side, parents' guests included. Table, by-RSVP board, and summary views |
+| 🤵 👰 | Guests | One list per side, parents' guests included. Table, by-RSVP board, **RSVP responses** (from the public invite link) and summary views |
 | 🤝 | Families & 상견례 | 상견례 planner (details, topics to agree, prep list), traditions to keep/simplify/skip, 청첩장 모임 dinners |
 | 🗓️ | Timeline | Checklist as a month board, list or calendar. Dates follow the wedding date |
 | 🛍️ 💳 | Vendors, Payments | Vendor pipeline (idea → booked) and a payment ledger with a due-date calendar |
-| ✈️ | Trips & abroad | Trips to Seoul, clocks for vendor hours, and notes on 혼인신고, visas, phones and money |
-| 🌴 | Honeymoon | Destination shortlist with a ♥ vote each, itinerary, bookings, packing list |
+| 🧭 | Travel timeline | Gantt chart of trips to Seoul, the wedding, the honeymoon and travel deadlines; notes on 혼인신고, visas, phones and money |
+| 🌴 | Honeymoon | Italy & Switzerland: interactive map (route, Hyatt hotels, bistecca, spas, outlets; grey/OSM/terrain/satellite basemaps), day-by-day itinerary, flights on Flying Blue / Virgin, points meters, cash budget in €/CHF/$/₩ |
 | 💐 | Wedding day | Run of show (moves with the ceremony time) and helper roles |
 | 📝 🕘 ⚙️ | Notes, History, Settings | Shared notes, every saved version (restorable), people & logins |
 
@@ -51,6 +51,12 @@ Prices were collected on 2026-11-29 from official venue price lists, the Korea C
 3. Under Settings → People & logins, **Add person** for your partner and send them the generated username and password.
 
 When the data key expires, use **Replace shared key** in the same panel. Everyone gets a new password.
+
+## RSVP invite links
+
+Guests answer at `rsvp.html?side=groom` or `rsvp.html?side=bride` (Korean/English, no login). Replies go to a Google Sheet the admin owns via a small Apps Script (Settings → RSVP form shows the code, with a secret, and the four setup steps). The site reads the sheet with the secret and adds or updates guests automatically; re-submitting updates the same guest. The public `rsvp.json` holds only the form endpoint and the couple's names, date and venue.
+
+Short link to the site: https://is.gd/mhkw_wedding
 
 ## Updating prices
 

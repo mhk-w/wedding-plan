@@ -21,6 +21,7 @@
     { key: 'address', label: 'Address', type: 'text', minWidth: '180px', hiddenByDefault: true },
     { key: 'gift', label: '축의금', type: 'money', minWidth: '110px', hiddenByDefault: true, sum: true, sumFmt: (v) => U.krw(v) },
     { key: 'thanked', label: 'Thanked', type: 'check', width: '70px', hiddenByDefault: true },
+    { key: 'rsvpMsg', label: 'RSVP message', type: 'text', minWidth: '180px', hiddenByDefault: true },
     { key: 'notes', label: 'Notes', type: 'long' },
   ];
 
@@ -78,7 +79,8 @@
         const more = UI.select([{ value: '', label: '⋯ More' }, { value: 'paste', label: 'Paste a list' }, { value: 'import', label: 'Import CSV' }, { value: 'export', label: 'Export CSV' }], '', (v) => { if (v === 'paste') bulkAdd(side); if (v === 'import') importCSV(side); if (v === 'export') exportCSV(side); WP.render(); }, { style: { width: '110px' }, 'aria-label': 'More actions' });
         view.appendChild(UI.pageHead(side === 'groom' ? '🤵' : '👰', side === 'groom' ? "Groom's guests" : "Bride's guests", side === 'groom' ? '신랑측' : '신부측',
           `${who}'s side, parents' guests included. Expected attendance feeds the budget.`,
-          [more, h('button.btn.primary', { type: 'button', on: { click: () => { const r = S().upsert('guests', newRec()); UI.record({ collection: 'guests', fields: F }, r); } } }, '＋ New')]));
+          [h('button.btn', { type: 'button', title: 'Copy the RSVP link for this side', on: { click: () => { const url = WP.rsvp.link(side); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => UI.toast(WP.rsvp.ready() ? 'Invite link copied' : 'Link copied · set up the form in Settings first'), () => UI.modal({ title: 'Invite link', body: h('code', url), actions: [{ label: 'Close' }] })); } } }, '💌 Invite link'),
+            more, h('button.btn.primary', { type: 'button', on: { click: () => { const r = S().upsert('guests', newRec()); UI.record({ collection: 'guests', fields: F }, r); } } }, '＋ New')]));
         view.appendChild(UI.kpis([
           { label: 'Invited', value: st.invited.toLocaleString(), sub: st.rows + ' rows' },
           { label: 'Expected', value: Math.round(st.expected).toLocaleString(), sub: `both sides ${Math.round(st.expected + other.expected)}`, accent: true },
@@ -105,6 +107,7 @@
         const draw = () => {
           U.clear(host);
           cfg.rows = rows(side);
+          if (current === 'responses') { host.appendChild(WP.rsvp.responsesView(side)); return; }
           if (current === 'table') host.appendChild(UI.grid(cfg));
           else if (current === 'board') host.appendChild(UI.board({ collection: 'guests', rows: cfg.rows, field: 'rsvp', dflt: 'unknown', options: O().rsvp, onOpen: (r) => UI.record(cfg, r), newRecord: (v) => newRec({ rsvp: v }),
             cardProps: (r) => [UI.pill(O().guestGroups, r.group), h('span', `${U.num(r.size, 1)} ${U.num(r.size, 1) > 1 ? 'people' : 'person'}`)] }));
@@ -114,7 +117,7 @@
               UI.card('Invitations', UI.hbars(O().invite.map((i) => ({ label: i.label, value: cfg.rows.filter((r) => (r.invite || 'mobile') === i.value).length, color: 'var(--s3)' })), { fmt: (v) => v + ' rows' }))));
           }
         };
-        view.appendChild(h('div.block', UI.views('guests-' + side, [{ id: 'table', icon: '▦', label: 'Table' }, { id: 'board', icon: '▥', label: 'By RSVP' }, { id: 'summary', icon: '▤', label: 'Summary' }], current, (v) => { current = v; WP.render(); }, [search, picker.btn]), host));
+        view.appendChild(h('div.block', UI.views('guests-' + side, [{ id: 'table', icon: '▦', label: 'Table' }, { id: 'board', icon: '▥', label: 'By RSVP' }, { id: 'responses', icon: '💌', label: 'RSVP responses' }, { id: 'summary', icon: '▤', label: 'Summary' }], current, (v) => { current = v; WP.render(); }, [search, picker.btn]), host));
         draw();
       },
     };

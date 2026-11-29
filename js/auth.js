@@ -77,24 +77,29 @@
 
     /** write auth.json into the site repo with the admin key; the site picks it up immediately via the API */
     async publish(config, adminKey) {
+      await A.publishFile(SITE.path, config, adminKey, 'Update sign-in (auth.json)');
+      A.config = config;
+      return true;
+    },
+    /** write any public file (e.g. rsvp.json) into the site repo with the admin key */
+    async publishFile(path, obj, adminKey, message) {
       adminKey = adminKey || A.adminKey();
       if (!adminKey) throw new Error('Admin key not unlocked in this tab.');
-      const url = `https://api.github.com/repos/${SITE.owner}/${SITE.repo}/contents/${SITE.path}`;
+      const url = `https://api.github.com/repos/${SITE.owner}/${SITE.repo}/contents/${path}`;
       const headers = { Authorization: 'Bearer ' + adminKey, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
       for (let attempt = 0; attempt < 3; attempt++) {
         let sha = null;
         const cur = await fetch(url + '?ref=' + SITE.branch + '&_=' + Date.now(), { headers, cache: 'no-store' });
         if (cur.ok) sha = (await cur.json()).sha; else if (cur.status !== 404) throw new Error(await WP.sync.errText(cur));
-        const body = { message: 'Update sign-in (auth.json)', content: WP.util.b64encode(JSON.stringify(config, null, 1)), branch: SITE.branch };
+        const body = { message: message || 'Update ' + path, content: WP.util.b64encode(typeof obj === 'string' ? obj : JSON.stringify(obj, null, 1)), branch: SITE.branch };
         if (sha) body.sha = sha;
         const res = await fetch(url, { method: 'PUT', headers: Object.assign(headers, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
         if (res.status === 409 || res.status === 422) continue;
         if (!res.ok) throw new Error(await WP.sync.errText(res));
-        A.config = config;
-        A.sha = (await res.json()).content.sha;
+        if (path === SITE.path) A.sha = (await res.json()).content.sha;
         return true;
       }
-      throw new Error('Could not save auth.json (try again).');
+      throw new Error('Could not save ' + path + ' (try again).');
     },
 
     /** apply changes to the current config: upsert entries, remove ids */

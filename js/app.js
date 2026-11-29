@@ -2,7 +2,7 @@
 (function () {
   const WP = (window.WP = window.WP || {});
   const U = WP.util, UI = WP.ui, h = U.h;
-  WP.VERSION = '2026.11.29-7'; // bump together with the ?v= tags in index.html on every deploy
+  WP.VERSION = '2026.11.29-8'; // bump together with the ?v= tags in index.html on every deploy
 
   const NAV = [
     { section: '', items: [['overview', '🏠', 'Overview', '한눈에']] },
@@ -22,7 +22,7 @@
       ['payments', '💳', 'Payments', '지출'],
     ] },
     { section: 'Travel', items: [
-      ['abroad', '✈️', 'Trips & abroad', '해외 준비'],
+      ['abroad', '🧭', 'Travel timeline', '여행 일정'],
       ['honeymoon', '🌴', 'Honeymoon', '신혼여행'],
     ] },
     { section: 'The day', items: [['dayof', '💐', 'Wedding day', '당일']] },

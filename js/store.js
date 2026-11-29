@@ -55,6 +55,12 @@
         else { const cur = s[c][idx.get(r.id)]; if (!cur.deleted && !(cur.updatedAt > 0)) s[c][idx.get(r.id)] = fresh; }
       });
     });
+    // retired template rows: delete them unless someone edited them (fixed timestamp so every device agrees)
+    const retired = (WP.DEFAULTS && WP.DEFAULTS.retired) || {};
+    Object.entries(retired).forEach(([c, ids]) => {
+      if (!s[c]) return;
+      ids.forEach((id) => { const i = s[c].findIndex((r) => r.id === id); if (i >= 0 && !s[c][i].deleted && !(s[c][i].updatedAt > 1)) s[c][i] = { id, deleted: true, updatedAt: 1 }; });
+    });
     KV.forEach((k) => {
       if (!seed[k]) return;
       for (const [key, val] of Object.entries(seed[k])) {

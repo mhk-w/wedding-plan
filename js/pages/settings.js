@@ -41,6 +41,7 @@
         : h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, h('span.muted', { style: { flex: 1 } }, 'Not signed in: changes stay in this browser.'), h('button.btn.primary.sm', { type: 'button', on: { click: () => WP.signIn() } }, 'Sign in')))));
 
       if (signed && S().isAdmin()) view.appendChild(WP.signinUI.usersPanel());
+      if (signed) view.appendChild(WP.rsvp.settingsBlock());
 
       view.appendChild(UI.block('Data', h('div.card', h('div.btn-row',
         h('button.btn', { type: 'button', on: { click: () => U.download(`wedding-plan-${U.iso(new Date())}.json`, S().exportJSON()) } }, '⬇ Backup'),
