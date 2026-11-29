@@ -37,6 +37,12 @@
     'sr-map': { short: 'parking', label: 'SaRang Church map and parking', url: 'https://www.sarang.org/info/map.asp', date: '2026-11-29' },
     'sr-new': { short: 'new members', label: 'SaRang Church new-member registration', url: 'https://www.sarang.org/ministry/newface_info.asp', date: '2026-11-29' },
 
+    'sr-bulletin': { short: 'bulletin', label: 'SaRang Church Sunday bulletin (wedding rounds, announcements)', url: 'https://www.sarang.org/info/sun_bulletin.asp', date: '2026' },
+    'sr-b0503': { short: 'bulletin 5/3', label: 'Bulletin 2026-05-03: Sep–Dec 2026 wedding round (only announced here)', url: 'https://image.godpia.com/org/jubo/img/20260503_03_134013.jpg', date: '2026-05-03' },
+    'sr-check': { short: 'eligibility check', label: 'SaRang online eligibility check (신청요건 확인)', url: 'https://sims.sarang.org/Views/Shared/FI/FIA0050.aspx', date: '2026' },
+    'sr-class': { short: '결혼준비교실', label: 'SaRang premarital class “사랑Com”', url: 'https://www.sarang.org/edu/family_wedding.asp', date: '2026' },
+    'sr-floor': { short: 'floor plan', label: 'SaRang building: 언약채플 N201, 신부대기실 N202', url: 'https://www.sarang.org/info/building.asp', date: '2026' },
+    'sr-2012': { short: '2012 guideline', label: 'Old (2012) SaRang wedding guideline: outdated', url: 'https://www.slideserve.com/zuriel/1-3-326-3482-8440', date: '2012' },
     'kca-sdm': { short: 'KCA 스드메', label: 'Korea Consumer Agency 참가격: 스드메 prices by region (Sept 2026)', url: 'https://www.price.go.kr/tprice/portal/wedding/areaStatisticDetailSDM.do', date: '2026-09' },
     'kca-hall': { short: 'KCA extras', label: 'Korea Consumer Agency 참가격: wedding service prices (Sept 2026)', url: 'https://www.price.go.kr/tprice/portal/wedding/areaStatistic.do', date: '2026-09' },
     'kca-period': { short: 'KCA by month', label: 'Korea Consumer Agency 참가격: contracts by wedding month', url: 'https://www.price.go.kr/tprice/portal/wedding/areaStatisticDetailByPeriod.do', date: '2026-09' },
@@ -442,10 +448,11 @@
       id: 'sarang', short: 'SaRang', name: 'SaRang Church · Covenant Chapel', ko: '사랑의교회 언약채플',
       alerts: [
         { level: 'warn', title: 'Members only', short: '6+ months + baptism', text: 'On the application date, one of you or a parent must have been a registered member for 6+ months, and one of you must be baptized (elsewhere counts; infant baptism needs confirmation). No non-member route.', src: ['sr-2027'] },
-        { level: 'info', title: 'Date by lottery', short: 'apply ~early May 2027', text: 'The Sep–Dec notice appears in early May, with about two weeks to apply and an order lottery about three weeks later. No Sep–Dec 2026 notice was found, so confirm with the office (02-3495-1006). If no parent is a member, registering now likely reaches 6 months only after the deadline (inferred).', src: ['sr-2027', 'sr-2025', 'sr-new'] },
+        { level: 'warn', title: 'Nov 2027 needs an existing member', short: 'else Jan–Apr 2028', text: 'Membership is counted on the application date (expected ~May 2–15, 2027). Registering today reaches 6 months only on ~May 29, 2027. If neither of you nor a parent is already registered, the realistic round is Jan–Apr 2028 (notice ~late Aug 2027).', src: ['sr-2027', 'sr-b0503'] },
+        { level: 'info', title: 'Date by lottery', short: 'watch the bulletin too', text: 'About two weeks to apply, then an order lottery a week later. The 2026 Sep–Dec round was announced only in the Sunday bulletin, not the notice board.', src: ['sr-bulletin', 'sr-b0503'] },
       ],
       facts: [
-        ['Booking', 'Apply ~6 months ahead → order lottery', ['sr-2027']],
+        ['Booking', 'Window ~early May 2027 → order lottery · watch notices + bulletin', ['sr-2027', 'sr-b0503']],
         ['Slots', 'Sat 11 · 13 · 15 · 17 · Fri 17 (no Sundays)', ['sr-2027']],
         ['Church total', '155만 Sat (incl. flowers, ushers, accompanist)', ['sr-img']],
         ['Meals', '4만 per guest (room & minimum not published)', ['sr-img']],
@@ -456,6 +463,22 @@
       ],
       pros: ['Very low cost: about a quarter of a typical Seoul hall.', 'Central, directly connected to 서초역 (Line 2), large garage.', 'Church wedding service in a dedicated chapel.', 'Four Saturday slots, two hours apart.'],
       cons: ['Members only (6-month registration + baptism).', 'Date is decided by lottery about six months ahead, so no certainty until ~May 2027.', 'Meal room, menu, minimum and capacity unpublished: ask before relying on them.', 'November 2027 prices not yet published.', 'No Sunday ceremonies.'],
+      photos: [
+        { url: 'https://www.sarang.org/upload/sisul/SGMC_2F_North(4)(0)-2026.jpg', caption: 'Floor plan: 언약채플 N201 + 신부대기실 N202' },
+        { url: 'https://data.godpia.com/webfile/gongji/images/2026/wedding_20260825w2.jpg', caption: 'Official notice & price sheet (Jan–Apr 2027)' },
+      ],
+      apply: [
+        { id: 'elig', t: 'Check eligibility now: who is a registered member?', when: 'now', d: 'One of you or a parent must be registered 6+ months on the application date, and one of you baptized (infant baptism needs 입교). Registering today reaches 6 months on ~May 29, 2027, after the expected early-May window. Without an existing member, aim for the Jan–Apr 2028 round (notice ~late Aug 2027).', src: ['sr-2027'] },
+        { id: 'watch', t: 'Watch for the Sep–Dec 2027 round', when: 'early May 2027', d: 'Check the notice board AND the Sunday bulletin: the 2026 Sep–Dec round was announced only in the bulletin (May 3, 2026).', src: ['sr-bulletin', 'sr-b0503'] },
+        { id: 'check', t: 'Run the online eligibility check and get the 신청서', when: 'in the window', d: 'Press “신청요건 확인”; the 결혼예배신청서 is offered only if you qualify. The check site may not load from abroad: a parent in Korea can do it.', src: ['sr-check'] },
+        { id: 'apply', t: 'Submit the 결혼예배신청서', when: '~2-week window', d: 'On-site after Sunday services (미션센터(북) B1 desk) or by email to ciel0822@sarang.org. Only forms received inside the window can draw.', src: ['sr-2027'] },
+        { id: 'lottery', t: 'Lottery, then pick date and time', when: '~1 week after the window', d: 'Sunday 13:30/13:40 in 언약채플. One of you or a proxy draws a number; dates are chosen in number order (Sat 11/13/15/17, Fri 17).', src: ['sr-2027'] },
+        { id: 'deposit', t: 'Pay the 40만 예약금 (rental fee)', when: 'after the lottery', d: 'Deadline and method are not published; the old guideline refunded only if cancelled 3+ months ahead. Ask the office (02-3495-1006).', src: ['sr-img', 'sr-2012'] },
+        { id: 'class', t: 'Premarital class “사랑Com” (4 weeks) or counselling', when: 'before the wedding', d: 'The current page does not say it is mandatory; the 2012 guideline required it, with counselling for couples abroad. Confirm.', src: ['sr-class', 'sr-2012'] },
+        { id: 'service', t: 'Officiant, rehearsal, flowers, meal count', when: 'with the office', d: 'Not published. The old guideline required a SaRang pastor as officiant. Confirm honorarium, rehearsal time, reception room and headcount deadline.', src: ['sr-2012'] },
+        { id: 'jubo', t: 'Send the bulletin announcement', when: 'by 4 pm, 10 days before', d: 'Email jubo@sarang.org: names, date and place, registered parents’ names and 직분, a front-facing couple photo (1–10 MB, no selfies).', src: ['sr-bulletin'] },
+        { id: 'day', t: 'Wedding day', when: 'D-day', d: '언약채플 N201 with 신부대기실 N202, north 미션센터 2F (balcony on 3F).', src: ['sr-floor'] },
+      ],
       links: [{ label: 'Wedding notice (Jan–Apr 2027)', url: 'https://www.sarang.org/info/notice.asp?no=10764' }, { label: 'Price sheet', url: 'https://data.godpia.com/webfile/gongji/images/2026/wedding_20260825w2.jpg' }, { label: 'Map & parking', url: 'https://www.sarang.org/info/map.asp' }, { label: 'New-member registration', url: 'https://www.sarang.org/ministry/newface_info.asp' }],
     },
   ];
@@ -463,7 +486,7 @@
   const venueCompare = [
     { label: 'Who can book', snu: 'SNU alumni/students & children, faculty/staff, foundation donors & children (certificate required)', sarang: 'A member of 6+ months (you or a parent) AND one of you baptized' },
     { label: 'How dates are allocated', snu: 'Phone, first come, 1 year ahead on the 1st at 10:00 KST; deposit confirms', sarang: 'Application window ~6 months ahead (early May for Sep–Dec), then order lottery' },
-    { label: 'Nov 2027 status (29 Nov 2026)', snu: 'Saturdays: 18:30 only (17:00 also on Nov 20). Sundays: 15:00–18:30 open on several dates', sarang: 'Not open yet (expected May 2027)' },
+    { label: 'Nov 2027 status (29 Nov 2026)', snu: 'Saturdays: 18:30 only (17:00 also on Nov 20). Sundays: 15:00–18:30 open on several dates', sarang: 'Window expected ~May 2–15, 2027; needs a member registered by ~early Nov 2026 (you or a parent)' },
     { label: 'Slots', snu: 'Sat & Sun 11, 13, 15, 17, 18:30', sarang: 'Sat 11, 13, 15, 17; Fri 17. No Sundays' },
     { label: 'Hall', snu: '160 seats; separate buffet floor', sarang: 'Chapel on N2F–N3F; capacity not published' },
     { label: 'Rental / package', snu: '470만 incl. basic flowers, piano trio, 원판 album', sarang: '155만 Sat total incl. flowers, parking/ushers, accompanist' },
@@ -569,7 +592,7 @@
   const alerts = [
     { level: 'warn', icon: '📞', title: 'SNU Dec 2027 dates open Dec 1, 10:00 KST', short: '(Mon Nov 30, 5 pm PT) · 02-878-0465 · you call, not parents', text: 'Only the bride or groom should call (venue notice). Transfer the 200만 deposit as soon as the account arrives by text; slots go in order of deposit. Nov 2027 still had Sat 18:30 (17:00 on Nov 20) and Sunday slots on Nov 29.', until: '2026-12-01', src: ['snu-2811', 'snu-res', 'snu-cal'] },
     { level: 'warn', icon: '🎓', title: 'SNU needs an SNU affiliation', short: '(alumni, staff, donors, or their children)', text: 'Alumni or current students and their children, faculty and staff, and SNU foundation donors and their children. A certificate is required.', src: ['snu-cost'] },
-    { level: 'info', icon: '⛪', title: 'SaRang: members only, lottery ~May 2027', short: '', text: 'One of you or a parent registered for 6+ months, and one of you baptized. Sep–Dec applications are expected in early May 2027, then an order lottery.', until: '2027-05-31', src: ['sr-2027'] },
+    { level: 'warn', icon: '⛪', title: 'SaRang for Nov 2027 needs an existing member', short: '(you or a parent, registered 6+ months by ~early May 2027)', text: 'Registering today reaches 6 months only on ~May 29, 2027, after the expected Sep–Dec window. Otherwise aim for the Jan–Apr 2028 round. One of you must be baptized.', until: '2027-05-31', src: ['sr-2027', 'sr-b0503'] },
     { level: 'info', icon: '📸', title: 'iPhone snap price lock until Dec 31', short: '(33만 → 35만 in 2027)', text: '에하스냅 keeps 33만 for contracts signed by 31 Dec 2026.', until: '2026-12-31', src: ['heuer'] },
   ];
 
@@ -596,7 +619,7 @@
       T('t-snu-elig', 'SNU: confirm eligibility and get the 졸업/재학증명서 (or a parent’s affiliation)', '2026-11-30', 'venue'),
       T('t-snu-slot', 'SNU: decide on a remaining Nov 2027 slot (Sat 18:30 / Sundays) or call for Dec 2027 at 10:00 KST on Dec 1 (Nov 30, 5 pm PT)', '2026-11-30', 'venue', 'both', 'Phone 02-878-0465. The couple should call (not parents). Have 200만 ready to transfer the moment the account arrives by text; slots go in order of deposit.'),
       T('t-sr-elig', 'SaRang: check eligibility (6+ months registered: you or a parent; one of you baptized)', '2026-12-06', 'venue'),
-      T('t-sr-reg', 'SaRang: if relying on your own membership, register at the 새가족등록처 now', '2026-12-13', 'venue'),
+      T('t-sr-reg', 'SaRang: if no parent is a member, registering now reaches 6 months only ~May 29, 2027 (after the window) → decide: Jan–Apr 2028 round or SNU', '2026-12-13', 'venue'),
       T('t-sr-apply', 'SaRang: apply in the Sep–Dec 2027 window (expected early May) and attend the lottery', '2027-05-02', 'venue', 'parents', '결혼예배신청서 to ciel0822@sarang.org or at the B1 desk after Sunday services. A proxy can draw the lottery number.'),
       // family & money
       T('t-budget', 'Agree on the total budget and who pays what (both families)', -350, 'money'),
