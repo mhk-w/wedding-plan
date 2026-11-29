@@ -133,6 +133,7 @@
           inStop.length ? h('div.hm-days', inStop.map((d) => h('div.hm-day', { tabindex: '0', on: { click: () => UI.record(dayCfg(), d) } }, h('span.hm-date', U.fmtDate(d.date, { month: 'short', day: 'numeric' })), h('span', d.plan || d.place, d.food ? h('span.muted', ' · 🍽 ' + d.food) : null)))) : null);
       })) : h('div.muted.small', 'Add stops (type “Stop”) to draw the route.'),
       flights.filter((f) => firstDay && f.date > firstDay).map(flightRow),
+      optionalStops(),
       h('div.divider'),
       budgetMini(),
     ]);
@@ -197,6 +198,17 @@
       h('div.toolbar', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '8px' } }, search, addBtn, h('span.spacer'), h('button.btn.ghost.sm', { type: 'button', on: { click: () => { mapView = null; WP.render(); } } }, 'Fit all')),
       chips,
       h('div.hm-layout', el, side));
+  }
+
+  /* towns along the way that are not in the plan yet: one click adds them (1 night by default) */
+  function optionalStops() {
+    const opt = S().list('hmPlaces').filter((p) => p.cat === 'city' && p.pick === false).sort((a, b) => U.num(a.order, 99) - U.num(b.order, 99));
+    if (!opt.length) return null;
+    return h('div', { style: { marginTop: '10px' } },
+      h('div.small', { style: { fontWeight: 650, margin: '4px 0 6px' } }, 'Add a stop along the way'),
+      h('div.stack', { style: { gap: '4px' } }, opt.map((p) => h('div.hm-opt',
+        h('div', { style: { minWidth: 0, flex: 1 } }, h('div', { style: { fontWeight: 600, fontSize: '.85rem' } }, p.name), p.dish ? h('div.tiny.muted', { style: { lineHeight: 1.3 } }, p.dish) : null),
+        h('button.btn.sm', { type: 'button', title: 'Add to the route', on: { click: () => { S().patch('hmPlaces', p.id, { pick: true, nights: U.num(p.nights, 1) || 1 }); UI.toast(p.name + ' added · dates after it shift by ' + (U.num(p.nights, 1) || 1) + ' night(s)'); } } }, '＋')))));
   }
 
   function popup(p) {

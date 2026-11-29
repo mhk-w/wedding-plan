@@ -17,16 +17,15 @@
 
   function hero() {
     const s = S().state.settings.v;
-    const cd = h('div.countdown', { 'aria-label': 'Countdown to the ceremony' });
+    const cd = h('div.countdown', { 'aria-label': 'Countdown to the ceremony', role: 'timer' });
+    const units = [['days', 864e5], ['hours', 36e5], ['min', 6e4], ['sec', 1e3]];
+    const cells = units.map(([l]) => { const b = h('b', '0'); cd.appendChild(h('div.u' + (l === 'sec' ? '.sec' : ''), b, h('span', l))); return b; });
     const tick = () => {
       const w = weddingInstant(); if (!w) return;
       let ms = Math.max(0, w - Date.now());
-      const d = Math.floor(ms / 864e5); ms -= d * 864e5;
-      const hr = Math.floor(ms / 36e5); ms -= hr * 36e5;
-      U.clear(cd);
-      [[d, 'days'], [hr, 'hours'], [Math.floor(ms / 6e4), 'min']].forEach(([v, l]) => cd.appendChild(h('div.u', h('b', String(v)), h('span', l))));
+      units.forEach(([, size], i) => { const v = Math.floor(ms / size); ms -= v * size; const txt = i === 0 ? String(v) : String(v).padStart(2, '0'); if (cells[i].textContent !== txt) cells[i].textContent = txt; });
     };
-    tick(); every(30000, cd, tick);
+    tick(); every(1000, cd, tick);
     const live = h('div.ov-live');
     const drawLive = () => {
       const signed = S().prefs().signedIn && WP.sync.enabled();
@@ -36,10 +35,14 @@
         signed ? (last ? h('span', h('b', S().whoLabel(last.by)), ' edited ' + U.ago(last.ts)) : h('span', 'Live')) : h('a', { href: '#', on: { click: (e) => { e.preventDefault(); WP.signIn(); } } }, 'Sign in to share')]);
     };
     drawLive(); every(15000, live, drawLive);
+    const date = h('input.ov-date', { type: 'date', value: s.weddingDate || '', 'aria-label': 'Wedding date', title: 'Change the wedding date: the whole plan follows' });
+    date.addEventListener('change', () => { if (date.value) { S().setSetting('weddingDate', date.value); UI.toast('Wedding date set to ' + U.fmtDate(date.value) + ' · tasks and countdown updated'); } });
+    const time = h('input.ov-date', { type: 'time', value: s.weddingTime || '', 'aria-label': 'Ceremony time (Seoul)', style: { width: '118px' } });
+    time.addEventListener('change', () => S().setSetting('weddingTime', time.value));
     const venues = WP.DEFAULTS.venues.map((v) => h('span.ov-venue', h('span', v.short), UI.pillSelect(O().venueStatus, S().kv('venueqa', 'status:' + v.id, 'considering'), (x) => S().setKV('venueqa', 'status:' + v.id, x), { label: v.name + ' status' })));
     return h('div.ov-hero',
       h('div', h('div.names', `${s.groomName || 'Groom'} & ${s.brideName || 'Bride'}`),
-        h('div.meta', h('span', '💍 ' + U.fmtDate(s.weddingDate, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }) + (s.weddingTime ? ' · ' + s.weddingTime : '')), live),
+        h('div.meta', h('span', '💍'), date, time, h('span.tiny.muted', 'KST'), live),
         h('div.ov-venues', venues)),
       cd);
   }
@@ -71,13 +74,17 @@
       card('timeline', 'Checklist', Math.round(100 * done / Math.max(1, tasks.length)) + '%', overdue ? h('span.overdue', overdue + ' overdue') : `${done} of ${tasks.length} done`, h('div.meter.accent', h('div', { style: { width: (100 * done / Math.max(1, tasks.length)) + '%' } }))));
   }
 
-  /* ---------- the road to the wedding ---------- */
+  /* ---------- the road to the wedding ----------
+     Lanes: trips (top) · track with milestones, wedding and honeymoon (middle) · two rows of short labels (bottom) · months.
+     Hover for details, click to open, drag a milestone to reschedule it (saved and synced to your partner). */
   function journey() {
     const wrap = h('div.road');
     const keys = new Set(WP.DEFAULTS.keyTasks || []);
+    const short = WP.DEFAULTS.keyShort || {};
     const taskCfg = () => ({ collection: 'tasks', titleKey: 'title', fields: [
       { key: 'title', label: 'Task', type: 'text' }, { key: 'due', label: 'Due', type: 'date', render: (r, set) => { const d = WP.taskDue(r); const i = h('input', { type: 'date', value: d ? U.iso(d) : '' }); i.addEventListener('change', () => set(i.value)); return i; } },
       { key: 'owner', label: 'Who', type: 'select', options: O().owners }, { key: 'status', label: 'Status', type: 'select', options: O().taskStatus }, { key: 'notes', label: 'Notes', type: 'long' }] });
+    const kw = (t) => short[t.id] || t.title.replace(/^(SNU|SaRang): /, '').replace(/\s*[(:].*$/, '').split(' ').slice(0, 3).join(' ');
     const draw = () => {
       const w = U.parseDate(S().setting('weddingDate'));
       if (!w) return;
@@ -86,77 +93,104 @@
       const hmStart = S().kv('prep', 'hm.start', '') ? U.parseDate(S().kv('prep', 'hm.start')) : U.addDays(w, 1);
       let cur = hmStart;
       const hm = hmStops.map((p) => { const a = cur; cur = U.addDays(cur, U.num(p.nights, 0)); return { name: p.name, a, b: cur }; }).filter((x) => x.b > x.a);
-      const end = U.addDays(hm.length ? hm[hm.length - 1].b : w, 6);
-      const start = U.addDays(today, -6);
-      const W = Math.max(340, wrap.clientWidth || 900), H = 176, pad = 28, y = 92;
+      const end = U.addDays(hm.length ? hm[hm.length - 1].b : w, 8);
+      const start = U.addDays(today, -8);
+      const W = Math.max(360, wrap.clientWidth || 900), pad = 30;
+      const yTrip = 26, y = 74, yL1 = 112, yL2 = 140, yM = 182, H = 196;
       const X = (d) => pad + (W - 2 * pad) * U.clamp((d - start) / (end - start), 0, 1);
+      const D = (x) => new Date(start.getTime() + (U.clamp(x, pad, W - pad) - pad) / (W - 2 * pad) * (end - start));
       const SV = U.svg;
       const svg = SV('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Road to the wedding' });
+      const tip = (el, fn) => { el.addEventListener('mousemove', (e) => UI.tipShow(e, fn())); el.addEventListener('mouseleave', UI.tipHide); };
       // months
       for (let m = new Date(start.getFullYear(), start.getMonth() + 1, 1); m < end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
-        svg.appendChild(SV('line', { x1: X(m), x2: X(m), y1: y - 4, y2: y + 4, stroke: 'var(--axis)' }));
-        svg.appendChild(SV('text', { x: X(m) + 3, y: H - 6, class: 'axis-label' }, m.toLocaleDateString('en-US', { month: 'short' }) + (m.getMonth() === 0 ? " '" + String(m.getFullYear()).slice(2) : '')));
+        svg.appendChild(SV('line', { x1: X(m), x2: X(m), y1: yTrip - 12, y2: yM - 12, class: 'grid-line' }));
+        svg.appendChild(SV('text', { x: X(m) + 4, y: yM, class: 'axis-label' }, m.toLocaleDateString('en-US', { month: 'short' }) + (m.getMonth() === 0 ? " '" + String(m.getFullYear()).slice(2) : '')));
       }
-      // track: travelled part, remaining part
-      svg.appendChild(SV('line', { x1: pad, x2: W - pad, y1: y, y2: y, stroke: 'var(--line-2)', 'stroke-width': 6, 'stroke-linecap': 'round' }));
-      svg.appendChild(SV('line', { x1: pad, x2: X(today), y1: y, y2: y, stroke: 'var(--accent)', 'stroke-width': 6, 'stroke-linecap': 'round' }));
-      // honeymoon band
-      const HC = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
-      hm.forEach((x, i) => {
-        const seg = SV('rect', { x: X(x.a), y: y - 5, width: Math.max(2, X(x.b) - X(x.a) - 1), height: 10, rx: 2, fill: HC[i % HC.length], style: 'cursor:pointer' });
-        seg.addEventListener('mousemove', (e) => UI.tipShow(e, h('div', h('strong', '🌴 ' + x.name), h('div', md(x.a) + ' – ' + md(x.b)))));
-        seg.addEventListener('mouseleave', UI.tipHide);
-        seg.addEventListener('click', () => { UI.tipHide(); WP.go('honeymoon'); });
-        svg.appendChild(seg);
-      });
-
-      // trips (capsules above the track)
+      // lane captions
+      svg.appendChild(SV('text', { x: 2, y: yTrip + 4, class: 'axis-label', style: 'font-size:10px' }, '✈'));
+      // trips lane
       S().list('trips').filter((t) => t.depart).forEach((t) => {
         const a = U.parseDate(t.depart), b = U.parseDate(t.return || t.depart);
         if (b < start || a > end) return;
+        const x0 = X(a), x1 = Math.max(x0 + 10, X(b));
         const g = SV('g', { style: 'cursor:pointer' });
-        g.appendChild(SV('rect', { x: X(a), y: y - 17, width: Math.max(8, X(b) - X(a)), height: 7, rx: 3.5, fill: 'var(--s3)', opacity: .9 }));
-        g.appendChild(SV('text', { x: X(a) - 3, y: y - 11, 'text-anchor': 'end', style: 'font-size:10px' }, '✈️'));
-        g.addEventListener('mousemove', (e) => UI.tipShow(e, h('div', h('strong', t.purpose || 'Trip to Seoul'), h('div', md(a) + ' – ' + md(b)))));
-        g.addEventListener('mouseleave', UI.tipHide);
+        g.appendChild(SV('rect', { x: x0, y: yTrip - 7, width: x1 - x0, height: 14, rx: 7, fill: 'var(--s3)' }));
+        const lab = short[t.id] || (t.purpose || 'Trip').split(':')[0];
+        g.appendChild(SV('text', { x: x1 + 6, y: yTrip + 4, style: 'font-size:11px;font-weight:600;fill:var(--ink-2)' }, lab));
+        tip(g, () => h('div', h('strong', '✈️ ' + (t.purpose || 'Trip to Seoul')), h('div', md(a) + ' – ' + md(b))));
         g.addEventListener('click', () => { UI.tipHide(); WP.go('abroad'); });
         svg.appendChild(g);
       });
-      // key milestones
+      // track
+      svg.appendChild(SV('line', { x1: pad, x2: W - pad, y1: y, y2: y, stroke: 'var(--line-2)', 'stroke-width': 6, 'stroke-linecap': 'round' }));
+      svg.appendChild(SV('line', { x1: pad, x2: X(today), y1: y, y2: y, stroke: 'var(--accent)', 'stroke-width': 6, 'stroke-linecap': 'round' }));
+      const HC = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+      hm.forEach((x, i) => {
+        const seg = SV('rect', { x: X(x.a), y: y - 5, width: Math.max(2, X(x.b) - X(x.a) - 1), height: 10, rx: 2, fill: HC[i % HC.length], style: 'cursor:pointer' });
+        tip(seg, () => h('div', h('strong', '🌴 ' + x.name), h('div', md(x.a) + ' – ' + md(x.b))));
+        seg.addEventListener('click', () => { UI.tipHide(); WP.go('honeymoon'); });
+        svg.appendChild(seg);
+      });
+      // labels: two rows below the track; a label goes to the first row where it fits, else hover-only
+      const rows = [[[X(today) - 4, X(today) + 64]], []];
+      const place = (x, text) => {
+        const wpx = text.length * 6.8 + 10;
+        const x0 = U.clamp(x - wpx / 2, 2, W - wpx - 2);
+        for (let r = 0; r < rows.length; r++) if (rows[r].every(([a, b]) => x0 + wpx + 6 < a || x0 - 6 > b)) { rows[r].push([x0, x0 + wpx]); return { r, cx: x0 + wpx / 2 }; }
+        return null;
+      };
+      // wedding label first so it always shows
+      const wl = place(X(w), '💍 ' + md(w));
       const ms = S().list('tasks').filter((t) => keys.has(t.id) || t.key).map((t) => ({ t, d: WP.taskDue(t) })).filter((x) => x.d && x.d >= start && x.d <= end).sort((a, b) => a.d - b.d);
-      const upcoming = ms.filter((x) => isOpen(x.t) && x.d >= today).slice(0, 4).map((x) => x.t.id);
-      // labels: measure the text span; place above or below wherever it doesn't overlap; skip otherwise
-      const busy = { above: [], below: [[X(today) - 6, X(today) + 80], [X(w) - 60, X(w) + 60]] };
-      const span = (x, text) => { const wpx = Math.min(200, text.length * 6.6 + 8); const anchor = x < W * 0.18 ? 'start' : x > W * 0.82 ? 'end' : 'middle'; const x0 = anchor === 'start' ? x : anchor === 'end' ? x - wpx : x - wpx / 2; return { anchor, iv: [x0, x0 + wpx] }; };
-      const free = (side, iv) => busy[side].every(([a, b]) => iv[1] + 10 < a || iv[0] - 10 > b);
       ms.forEach((x) => {
         const done = !isOpen(x.t), late = !done && x.d < today;
-        const g = SV('g', { style: 'cursor:pointer', tabindex: '0' });
-        g.appendChild(SV('circle', { cx: X(x.d), cy: y, r: 7, fill: done ? 'var(--good)' : late ? 'var(--s8)' : 'var(--surface)', stroke: done ? 'var(--good)' : late ? 'var(--s8)' : 'var(--accent)', 'stroke-width': 2.5 }));
-        if (done) g.appendChild(SV('text', { x: X(x.d), y: y + 3.5, 'text-anchor': 'middle', style: 'fill:#fff;font-size:9px;font-weight:700' }, '✓'));
-        const label = x.t.title.replace(/^(SNU|SaRang): /, '$1 · ').replace(/\s*\(.*$/, '').slice(0, 26) + (x.t.title.length > 26 ? '…' : '');
-        const sp = span(X(x.d), label);
-        const side = upcoming.includes(x.t.id) ? (free('above', sp.iv) ? 'above' : free('below', sp.iv) ? 'below' : null) : null;
-        if (side) {
-          busy[side].push(sp.iv);
-          const up = side === 'above';
-          const ly = up ? y - 44 : y + 44;
-          g.appendChild(SV('line', { x1: X(x.d), x2: X(x.d), y1: up ? y - 9 : y + 9, y2: up ? ly + 5 : ly - 12, stroke: 'var(--axis)' }));
-          g.appendChild(SV('text', { x: X(x.d), y: ly, 'text-anchor': sp.anchor, style: 'font-size:11.5px;font-weight:600;fill:var(--ink)' }, label));
-          g.appendChild(SV('text', { x: X(x.d), y: ly + 13, 'text-anchor': sp.anchor, class: 'axis-label' }, md(x.d) + ' · in ' + U.daysBetween(today, x.d) + 'd'));
+        const g = SV('g', { class: 'ms', tabindex: '0', role: 'button', 'aria-label': x.t.title });
+        const dot = SV('circle', { cx: X(x.d), cy: y, r: 7.5, fill: done ? 'var(--good)' : late ? 'var(--s8)' : 'var(--surface)', stroke: done ? 'var(--good)' : late ? 'var(--s8)' : 'var(--accent)', 'stroke-width': 2.5 });
+        g.appendChild(dot);
+        if (done) g.appendChild(SV('text', { x: X(x.d), y: y + 3.5, 'text-anchor': 'middle', style: 'fill:#fff;font-size:9px;font-weight:700;pointer-events:none' }, '✓'));
+        const lab = kw(x.t);
+        const p = place(X(x.d), lab);
+        let lead, txt;
+        if (p) {
+          const ly = p.r === 0 ? yL1 : yL2;
+          lead = SV('line', { x1: X(x.d), x2: p.cx, y1: y + 9, y2: ly - 11, stroke: 'var(--axis)' });
+          txt = SV('text', { x: p.cx, y: ly, 'text-anchor': 'middle', style: `font-size:11.5px;font-weight:600;fill:${late ? 'var(--bad-ink)' : done ? 'var(--muted)' : 'var(--ink)'}` }, lab);
+          g.appendChild(lead); g.appendChild(txt);
         }
-        g.addEventListener('mousemove', (e) => UI.tipShow(e, h('div', h('strong', x.t.title), h('div', U.fmtDate(x.d) + (done ? ' · done' : late ? ' · late' : ' · in ' + U.daysBetween(today, x.d) + ' days')))));
-        g.addEventListener('mouseleave', UI.tipHide);
-        g.addEventListener('click', () => { UI.tipHide(); UI.record(taskCfg(), x.t); });
+        tip(g, () => h('div', h('strong', x.t.title), h('div', U.fmtDate(x.d) + (done ? ' · done' : late ? ' · late' : ' · in ' + U.daysBetween(today, x.d) + ' days')), h('div.muted', 'Click to open · drag to reschedule')));
+        // drag to reschedule
+        let drag = null;
+        g.addEventListener('pointerdown', (e) => { drag = { x0: e.clientX, moved: false }; g.setPointerCapture(e.pointerId); });
+        g.addEventListener('pointermove', (e) => {
+          if (!drag) return;
+          const dx = (e.clientX - drag.x0) * (W / svg.getBoundingClientRect().width);
+          if (Math.abs(dx) > 3) drag.moved = true;
+          if (!drag.moved) return;
+          const nx = U.clamp(X(x.d) + dx, pad, W - pad);
+          dot.setAttribute('cx', nx);
+          if (lead) lead.setAttribute('x1', nx);
+          UI.tipShow(e, h('div', h('strong', lab), h('div', '→ ' + U.fmtDate(D(nx)))));
+        });
+        g.addEventListener('pointerup', (e) => {
+          if (!drag) return;
+          const moved = drag.moved;
+          const dx = (e.clientX - drag.x0) * (W / svg.getBoundingClientRect().width);
+          drag = null; UI.tipHide();
+          if (!moved) { UI.record(taskCfg(), x.t); return; }
+          const nd = D(U.clamp(X(x.d) + dx, pad, W - pad));
+          S().patch('tasks', x.t.id, { due: U.iso(nd) });
+          UI.toast(lab + ' moved to ' + md(nd));
+        });
+        g.addEventListener('keydown', (e) => { if (e.key === 'Enter') UI.record(taskCfg(), x.t); });
         svg.appendChild(g);
       });
-      // wedding + today markers
+      // wedding + today
       svg.appendChild(SV('circle', { cx: X(w), cy: y, r: 15, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 3 }));
-      svg.appendChild(SV('text', { x: X(w), y: y + 5, 'text-anchor': 'middle', style: 'font-size:14px' }, '💍'));
-      svg.appendChild(SV('text', { x: X(w), y: y + 34, 'text-anchor': 'middle', style: 'font-size:12px;font-weight:700;fill:var(--accent)' }, 'Wedding ' + md(w)));
-      if (hm.length) svg.appendChild(SV('text', { x: X(w), y: y + 48, 'text-anchor': 'middle', class: 'axis-label' }, '+ 🌴 ' + hm.length + ' stops'));
-      svg.appendChild(SV('circle', { cx: X(today), cy: y, r: 6, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 2, class: 'road-now' }));
-      svg.appendChild(SV('text', { x: X(today), y: y + 22, 'text-anchor': 'start', style: 'font-size:11px;font-weight:700;fill:var(--ink)' }, 'You are here'));
+      svg.appendChild(SV('text', { x: X(w), y: y + 5, 'text-anchor': 'middle', style: 'font-size:14px;pointer-events:none' }, '💍'));
+      if (wl) svg.appendChild(SV('text', { x: wl.cx, y: wl.r === 0 ? yL1 : yL2, 'text-anchor': 'middle', style: 'font-size:12px;font-weight:700;fill:var(--accent)' }, '💍 ' + md(w)));
+      svg.appendChild(SV('circle', { cx: X(today), cy: y, r: 6.5, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 2, class: 'road-now' }));
+      svg.appendChild(SV('text', { x: X(today) + 2, y: yL1, style: 'font-size:11px;font-weight:700;fill:var(--ink)' }, 'Today'));
       U.clear(wrap).appendChild(svg);
     };
     new ResizeObserver(U.debounce(draw, 60)).observe(wrap);
@@ -216,7 +250,13 @@
       const al = alerts();
       if (al) view.appendChild(h('div.ov-alerts', al));
       view.appendChild(cards(r));
-      view.appendChild(h('div.card.ov-road', h('div.block-head', { style: { minHeight: 0, marginBottom: '0' } }, h('h3', { style: { fontSize: '.95rem' } }, 'Road to the wedding'), h('div.actions', h('span.tiny.muted', 'hover or click a dot'))), journey()));
+      const next = S().list('tasks').filter((t) => isOpen(t) && ((WP.DEFAULTS.keyTasks || []).includes(t.id) || t.key) && WP.taskDue(t) && WP.taskDue(t) >= U.today()).sort((a, b) => WP.taskDue(a) - WP.taskDue(b))[0];
+      view.appendChild(h('section.ov-road',
+        h('div.road-head', h('h3', 'Road to the wedding'),
+          next ? h('span.road-next', 'Next: ', h('b', (WP.DEFAULTS.keyShort || {})[next.id] || next.title.slice(0, 30)), ' · ' + md(WP.taskDue(next)) + ' (in ' + U.daysBetween(U.today(), WP.taskDue(next)) + 'd)') : null,
+          h('span.spacer'),
+          h('span.road-legend', h('span', h('i.lg.done'), 'done'), h('span', h('i.lg.up'), 'upcoming'), h('span', h('i.lg.late'), 'late'), h('span', h('i.lg.trip'), 'trip'), h('span', '🌴 honeymoon'), h('span.muted', 'drag a dot to reschedule'))),
+        journey()));
       view.appendChild(h('div.ov-grid',
         UI.card('Next 30 days', agenda(), { actions: [h('a.small.muted', { href: '#/timeline' }, 'Timeline →')] }),
         h('div.stack', { style: { gap: 'var(--gap)' } }, UI.card('Readiness', readiness(r)), UI.card('Live activity', feed(), { actions: [h('a.small.muted', { href: '#/history' }, '→')] }))));

@@ -21,10 +21,12 @@
     { key: 'address', label: 'Address', type: 'text', minWidth: '180px', hiddenByDefault: true },
     { key: 'gift', label: '축의금', type: 'money', minWidth: '110px', hiddenByDefault: true, sum: true, sumFmt: (v) => U.krw(v) },
     { key: 'thanked', label: 'Thanked', type: 'check', width: '70px', hiddenByDefault: true },
-    { key: 'rsvpMsg', label: 'RSVP message', type: 'text', minWidth: '180px', hiddenByDefault: true },
+    { key: 'rsvpAt', label: 'Replied', type: 'computed', width: '100px', get: (r) => (r.rsvpAt ? new Date(r.rsvpAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '') , sortValue: (r) => r.rsvpAt || '' },
+    { key: 'rsvpMsg', label: 'Message', type: 'text', minWidth: '180px' },
     { key: 'notes', label: 'Notes', type: 'long' },
   ];
 
+  WP.guestFields = fields;
   function rows(side) {
     const s = q[side].trim().toLowerCase();
     return S().list('guests').filter((g) => g.side === side && (!s || [g.name, g.relation, g.notes].some((x) => String(x || '').toLowerCase().includes(s))));

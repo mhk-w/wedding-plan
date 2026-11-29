@@ -138,48 +138,77 @@ function doGet(e) {
     return UI.block('RSVP form', h('div.card', body), { actions: [status] });
   };
 
-  /* Guests page: Responses tab */
+  /* Guests page: Responses tab: one row per reply, from the online form and from replies logged by hand */
   let autoDone = {};
+  function logReply(side) {
+    const f = { name: '', attending: 'yes', people: 1, group: 'friends', contact: '', message: '' };
+    UI.modal({
+      title: 'Log a reply', width: '440px',
+      body: h('div.stack',
+        UI.field('Name', UI.input('text', '', (v) => (f.name = v), { placeholder: '이름' })),
+        UI.field('Reply', UI.seg([{ value: 'yes', label: 'Attending' }, { value: 'no', label: 'Not attending' }, { value: 'maybe', label: 'Maybe' }], 'yes', (v) => (f.attending = v))),
+        UI.field('People', UI.input('number', 1, (v) => (f.people = v), { min: '1', max: '10' })),
+        UI.field('Relation', UI.select(WP.OPT.guestGroups, 'friends', (v) => (f.group = v))),
+        UI.field('Contact', UI.input('text', '', (v) => (f.contact = v))),
+        UI.field('Message / note', UI.input('text', '', (v) => (f.message = v), { placeholder: 'e.g. via KakaoTalk' }))),
+      actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: () => {
+        if (!f.name.trim()) { UI.toast('Name is required', { err: true }); return false; }
+        const fields = { rsvp: f.attending, size: Number(f.people) || 1, prob: f.attending === 'yes' ? 100 : f.attending === 'no' ? 0 : 50, rsvpAt: new Date().toISOString(), rsvpMsg: f.message, rsvpSrc: 'manual' };
+        if (f.contact) fields.contact = f.contact;
+        const g = S().list('guests').find((x) => x.side === side && norm(x.name) === norm(f.name));
+        if (g) S().patch('guests', g.id, fields); else S().upsert('guests', Object.assign({ id: U.uid('g-'), side, name: f.name.trim(), group: f.group, invite: 'mobile', sent: true }, fields));
+        UI.toast('Reply saved');
+      } }],
+    });
+  }
+
   R.responsesView = function (side) {
     const host = h('div');
-    if (!R.ready()) {
-      host.appendChild(UI.callout('💌', h('span', 'Collect RSVPs from an invite link. ', S().isAdmin() ? h('a', { href: '#/settings' }, 'Set up the form in Settings') : 'Ask the admin to set up the form in Settings.'), 'info'));
-      return host;
-    }
-    host.appendChild(h('div.empty', 'Loading responses…'));
-    const draw = (rows) => {
-      const mine = rows.filter((r) => r.side === side);
+    const render = (formRows, err) => {
       const guests = S().list('guests');
-      const inList = (r) => guests.some((g) => g.rsvpId === r.id || (g.side === r.side && norm(g.name) === norm(r.name)));
+      const fromForm = (formRows || []).filter((r) => r.side === side).map((r) => ({ src: 'form', time: r.time, name: r.name, reply: r.attending === 'yes' ? 'yes' : r.attending === 'no' ? 'no' : 'maybe', people: Number(r.people) || 1, group: r.group, contact: r.contact, message: r.message, inList: guests.some((g) => g.rsvpId === r.id || (g.side === side && norm(g.name) === norm(r.name))) }));
+      const seen = new Set(fromForm.map((r) => norm(r.name)));
+      const fromList = guests.filter((g) => g.side === side && g.rsvp && g.rsvp !== 'unknown' && !seen.has(norm(g.name)))
+        .map((g) => ({ src: g.rsvpSrc === 'manual' ? 'manual' : 'list', time: g.rsvpAt || '', name: g.name, reply: g.rsvp, people: U.num(g.size, 1), group: g.group, contact: g.contact, message: g.rsvpMsg || '', inList: true, g }));
+      const rows = fromForm.concat(fromList).sort((a, b) => (String(b.time) > String(a.time) ? 1 : -1));
+      const yes = rows.filter((r) => r.reply === 'yes');
       U.clear(host);
-      const yes = mine.filter((r) => r.attending === 'yes');
+      if (!R.ready()) host.appendChild(h('div', { style: { marginBottom: '10px' } }, UI.callout('💌', h('span', 'Online replies appear here once the RSVP form is set up. ', S().isAdmin() ? h('a', { href: '#/settings' }, 'Set it up in Settings') : 'Ask the admin to set it up in Settings.', ' Meanwhile, log replies you get by phone or KakaoTalk.'), 'info')));
+      if (err) host.appendChild(h('div', { style: { marginBottom: '10px' } }, UI.callout('⚠️', err, 'warn')));
       host.appendChild(h('div', { style: { marginBottom: '10px' } }, UI.kpis([
-        { label: 'Replies', value: String(mine.length) },
-        { label: 'Attending', value: String(yes.length), sub: U.sum(yes, (r) => Number(r.people) || 1) + ' people', accent: true },
-        { label: 'Not attending', value: String(mine.filter((r) => r.attending === 'no').length) },
-        { label: 'Not yet in your list', value: String(mine.filter((r) => !inList(r)).length) },
+        { label: 'Replies', value: String(rows.length), sub: `${fromForm.length} online · ${rows.length - fromForm.length} logged` },
+        { label: 'Attending', value: String(yes.length), sub: U.sum(yes, (r) => r.people) + ' people', accent: true },
+        { label: 'Not attending', value: String(rows.filter((r) => r.reply === 'no').length) },
+        { label: 'Maybe', value: String(rows.filter((r) => r.reply === 'maybe').length) },
       ])));
       host.appendChild(h('div.btn-row', { style: { marginBottom: '8px' } },
-        h('button.btn.primary.sm', { type: 'button', on: { click: () => { const r = R.sync(mine, side); UI.toast(`${r.added} added · ${r.updated} updated`); } } }, 'Sync to guest list'),
-        h('button.btn.sm', { type: 'button', on: { click: () => R.fetch(true).then(draw, (e) => UI.toast(e.message, { err: true })) } }, 'Refresh'),
-        h('label.inline.small', UI.toggle(S().setting('rsvpAuto') !== false, (v) => S().setSetting('rsvpAuto', v)), 'Sync automatically'),
-        h('span.spacer'), h('span.tiny.muted', 'Invite: '), h('code.tiny', R.link(side))));
+        h('button.btn.primary.sm', { type: 'button', on: { click: () => logReply(side) } }, '＋ Log a reply'),
+        R.ready() ? h('button.btn.sm', { type: 'button', on: { click: () => { const r = R.sync((formRows || []).filter((x) => x.side === side), side); UI.toast(`${r.added} added · ${r.updated} updated`); } } }, 'Sync online replies to the list') : null,
+        R.ready() ? h('button.btn.ghost.sm', { type: 'button', on: { click: () => R.fetch(true).then((x) => render(x), (e) => render(formRows, e.message)) } }, 'Refresh') : null,
+        R.ready() ? h('label.inline.small', UI.toggle(S().setting('rsvpAuto') !== false, (v) => S().setSetting('rsvpAuto', v)), 'Auto-sync') : null,
+        h('span.spacer'),
+        h('button.btn.ghost.sm', { type: 'button', on: { click: () => { const url = R.link(side); (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => UI.toast('Invite link copied'), () => {}); } } }, '💌 Copy invite link')));
       host.appendChild(h('div.grid-wrap', h('table.grid',
-        h('thead', h('tr', h('th', 'Received'), h('th', 'Name'), h('th', 'Reply'), h('th', { style: { textAlign: 'right' } }, 'People'), h('th', 'Relation'), h('th', 'Contact'), h('th', 'Message'), h('th', 'In list'))),
-        h('tbody', mine.length ? mine.map((r) => h('tr',
-          h('td.small.muted', r.time ? new Date(r.time).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''),
+        h('thead', h('tr', h('th', { style: { width: '44px' } }, '#'), h('th', 'Name'), h('th', 'Reply'), h('th', { style: { textAlign: 'right' } }, 'People'), h('th', 'Relation'), h('th', 'Contact'), h('th', 'Message'), h('th', 'Received'), h('th', 'Source'))),
+        h('tbody', rows.length ? rows.map((r, i) => h('tr' + (r.reply === 'no' ? '.done' : ''), { style: r.g ? { cursor: 'pointer' } : null, on: r.g ? { click: () => UI.record({ collection: 'guests', fields: WP.guestFields() }, r.g) } : {} },
+          h('td.rownum', String(i + 1)),
           h('td', h('strong', r.name)),
-          h('td', UI.pill(WP.OPT.rsvp, r.attending === 'yes' ? 'yes' : r.attending === 'no' ? 'no' : 'maybe')),
-          h('td.num', String(r.people || 1)),
-          h('td', UI.pill(WP.OPT.guestGroups, r.group)),
+          h('td', UI.pill(WP.OPT.rsvp, r.reply)),
+          h('td.num', String(r.people)),
+          h('td', r.group ? UI.pill(WP.OPT.guestGroups, r.group) : ''),
           h('td.small', r.contact || ''),
-          h('td.small', { style: { whiteSpace: 'normal', minWidth: '180px' } }, r.message || ''),
-          h('td', inList(r) ? UI.tag('✓', 'green') : UI.tag('new', 'yellow')))) : h('tr', h('td', { colspan: 8 }, UI.empty('No replies yet. Share the invite link.')))))));
+          h('td.small', { style: { whiteSpace: 'normal', minWidth: '200px', maxWidth: '360px' } }, r.message || h('span.muted', '—')),
+          h('td.small.muted', r.time ? new Date(r.time).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''),
+          h('td', r.src === 'form' ? UI.tag(r.inList ? 'online ✓' : 'online · new', r.inList ? 'blue' : 'yellow') : r.src === 'manual' ? UI.tag('logged', 'purple') : UI.tag('in list', 'gray'))))
+          : h('tr', h('td', { colspan: 9 }, UI.empty('No replies yet. Share the invite link, or log a reply.')))))));
     };
-    R.fetch().then((rows) => {
-      if (S().setting('rsvpAuto') !== false && !autoDone[side]) { autoDone[side] = true; const r = R.sync(rows.filter((x) => x.side === side), side); if (r.added || r.updated) UI.toast(`RSVPs: ${r.added} added · ${r.updated} updated`); }
-      draw(rows);
-    }, (e) => { U.clear(host).appendChild(UI.callout('⚠️', e.message, 'warn')); });
+    render([]);
+    if (R.ready()) {
+      R.fetch().then((rows) => {
+        if (S().setting('rsvpAuto') !== false && !autoDone[side]) { autoDone[side] = true; const r = R.sync(rows.filter((x) => x.side === side), side); if (r.added || r.updated) UI.toast(`RSVPs: ${r.added} added · ${r.updated} updated`); }
+        render(rows);
+      }, (e) => render([], e.message));
+    }
     return host;
   };
 })();

@@ -795,6 +795,14 @@
       P('hp-interlaken', 'Interlaken', 'city', 'Interlaken', 46.6863, 7.8632, { order: 3, nights: 2, pick: true, status: 'shortlist', cost: 46, cur: 'CHF', dish: 'Luzern–Interlaken Express 1 h 50 (CHF 17 each with Half Fare + CHF 12 reservation)' }),
       P('hp-milan', 'Milan', 'city', 'Milan', 45.4642, 9.1900, { order: 4, nights: 1, pick: true, status: 'shortlist', cost: 120, cur: 'EUR', dish: 'Train via Spiez–Brig–Domodossola, ~3 h 10' }),
       P('hp-florence', 'Florence', 'city', 'Florence', 43.7696, 11.2558, { order: 5, nights: 5, pick: true, status: 'shortlist', cost: 40, cur: 'EUR', dish: 'Frecciarossa / Italo 1 h 55 (book ~120 days ahead)' }),
+      // optional towns along the way (fractional order slots them between the main stops)
+      P('hp-basel', 'Basel', 'city', 'Basel', 47.5596, 7.5886, { order: 1.4, nights: 1, pick: false, dish: 'On the TGV Lyria line · Rhine, art museums, Christmas market' }),
+      P('hp-zurich', 'Zurich', 'city', 'Zurich', 47.3769, 8.5417, { order: 1.6, nights: 1, pick: false, dish: 'TGV Lyria terminus · Old Town, Christmas market (Park Hyatt on points)' }),
+      P('hp-brienz', 'Brienz', 'city', 'Brienz', 46.7547, 8.0386, { order: 2.5, nights: 1, pick: false, dish: 'Turquoise lake on the Luzern–Interlaken line · woodcarving village' }),
+      P('hp-stresa', 'Stresa (Lake Maggiore)', 'city', 'Stresa', 45.8835, 8.5316, { order: 3.5, nights: 1, pick: false, dish: 'On the Interlaken → Milan train · Borromean Islands' }),
+      P('hp-varenna', 'Varenna (Lake Como)', 'city', 'Varenna', 46.0106, 9.2836, { order: 4.3, nights: 1, pick: false, dish: '1 h from Milan by train · ferry to Bellagio' }),
+      P('hp-bologna', 'Bologna', 'city', 'Bologna', 44.4949, 11.3426, { order: 4.6, nights: 1, pick: false, dish: 'Food capital on the Milan → Florence line · tagliatelle al ragù, tortellini, mortadella' }),
+      P('hp-siena', 'Siena', 'city', 'Siena', 43.3188, 11.3308, { order: 5.5, nights: 1, pick: false, dish: 'Day trip from Florence (1 h 15 by bus) · Piazza del Campo, Chianti nearby' }),
       P('hp-bolzano', 'Bolzano (Christmas market)', 'city', 'Bolzano', 46.4983, 11.3548, { order: 6, nights: 2, pick: false, dish: 'Swap for Milan if you want snow and markets (opens ~Nov 26)' }),
       P('hp-dolomites', 'Dolomites (Val Gardena)', 'city', 'Ortisei', 46.5747, 11.6713, { order: 7, nights: 2, pick: false, dish: 'Lifts open Dec 4–5: not worth it in late November' }),
       P('hp-jungfrau', 'Jungfraujoch', 'sight', 'Interlaken', 46.5475, 7.9853, { pick: true, cost: 224, cur: 'CHF', dish: 'Open all year; CHF 112 each with Half Fare', notes: 'Go on the clearest day.' }),
@@ -894,6 +902,7 @@
     ],
     info, alerts, seed,
     keyTasks: ['t-snu-slot', 't-sr-apply', 't-sanggyeon', 't-contract', 't-sdm-sign', 't-shoot', 't-inv-send', 't-final-count', 't-register'],
+    keyShort: { 't-snu-slot': 'SNU call', 't-sr-apply': 'SaRang lottery', 't-sanggyeon': '상견례', 't-contract': 'Venue contract', 't-sdm-sign': '스드메', 't-shoot': 'Photo shoot', 't-inv-send': 'Invitations', 't-final-count': 'Final count', 't-register': '혼인신고', 'tr-1': 'Trip 1', 'tr-2': 'Trip 2', 'tr-3': 'Wedding trip' },
     retired: { hmDest: ['hd-bali', 'hd-hawaii', 'hd-maldives', 'hd-japan'] },
   };
 })();
