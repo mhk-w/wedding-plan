@@ -2,6 +2,7 @@
 (function () {
   const WP = (window.WP = window.WP || {});
   const U = WP.util, UI = WP.ui, h = U.h;
+  WP.VERSION = '2026.11.29-3'; // bump together with the ?v= tags in index.html on every deploy
 
   const NAV = [
     { section: '', items: [['overview', '🏠', 'Overview', '한눈에']] },
@@ -98,7 +99,7 @@
     U.append(chip, signed ? [h('span.avatar.' + WP.store.side(), nm.slice(0, 1).toUpperCase()), nm, WP.store.isAdmin() ? h('span.pill.c-purple', { style: { height: '18px', fontSize: '.7rem' } }, 'admin') : null] : ['Sign in']);
     const foot = document.getElementById('sidebar-foot');
     U.clear(foot);
-    U.append(foot, [h('div', signed ? '● Shared plan' : '○ This browser only')]);
+    U.append(foot, [h('div', signed ? '● Shared plan' : '○ This browser only'), h('div', { style: { opacity: .7 } }, 'v' + WP.VERSION)]);
   }
   WP.refreshChrome = refreshChrome;
 
