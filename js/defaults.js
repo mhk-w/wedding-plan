@@ -160,6 +160,7 @@
     { id: 'attire', en: 'Rings & attire', ko: '예물·예복·한복' },
     { id: 'family', en: 'Family & invitations', ko: '상견례·예단·청첩장' },
     { id: 'travel', en: 'Travel & honeymoon', ko: '항공·신혼여행' },
+    { id: 'other', en: 'Other costs', ko: '기타' },
   ];
 
   const SDM_PHOTO = ['sdm-separate', 'sdm-dm'];

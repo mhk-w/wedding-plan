@@ -5,7 +5,11 @@
   const C = (WP.calc = {});
 
   /* ---------- catalog (built-in + user custom options) ---------- */
-  C.categories = () => WP.DEFAULTS.catalog.categories;
+  /** built-in categories plus lines the couple added themselves (customCats) */
+  C.categories = function () {
+    const custom = WP.store && WP.store.state ? WP.store.list('customCats').map((c) => Object.assign({ custom: true, options: [], type: 'single', payer: 'couple', group: 'other' }, c)) : [];
+    return WP.DEFAULTS.catalog.categories.concat(custom);
+  };
   C.groups = () => WP.DEFAULTS.catalog.groups;
   C.cat = (id) => C.categories().find((c) => c.id === id);
   C.group = (id) => C.groups().find((g) => g.id === id);

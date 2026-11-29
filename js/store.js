@@ -17,7 +17,7 @@
   const SCHEMA = 1;
 
   const COLLECTIONS = ['guests', 'vendors', 'tasks', 'trips', 'payments', 'dayof', 'roles', 'notes', 'scenarios', 'customOptions',
-    'checklist', 'traditions', 'meetups', 'hmDest', 'hmItin', 'hmBook', 'hmPlaces', 'accounts', 'authPending'];
+    'checklist', 'traditions', 'meetups', 'hmDest', 'hmItin', 'hmBook', 'hmPlaces', 'accounts', 'authPending', 'customCats'];
   const KV = ['settings', 'selection', 'overrides', 'venueqa', 'prep'];
 
   const listeners = new Set();
@@ -105,7 +105,7 @@
   function summarize(a, b, me) {
     const by = new Set();
     const parts = [];
-    const nouns = { guests: 'guest', vendors: 'vendor', tasks: 'task', trips: 'trip', payments: 'payment', dayof: 'schedule item', roles: 'role', notes: 'note', scenarios: 'scenario', customOptions: 'custom option', checklist: 'checklist item', traditions: 'tradition', meetups: 'meetup', hmDest: 'destination', hmItin: 'itinerary day', hmBook: 'booking', hmPlaces: 'place' };
+    const nouns = { guests: 'guest', vendors: 'vendor', tasks: 'task', trips: 'trip', payments: 'payment', dayof: 'schedule item', roles: 'role', notes: 'note', scenarios: 'scenario', customOptions: 'custom option', checklist: 'checklist item', traditions: 'tradition', meetups: 'meetup', hmDest: 'destination', hmItin: 'itinerary day', hmBook: 'booking', hmPlaces: 'place', customCats: 'budget line' };
     COLLECTIONS.forEach((c) => {
       const old = new Map(a[c].map((r) => [r.id, r.updatedAt || 0]));
       let n = 0;

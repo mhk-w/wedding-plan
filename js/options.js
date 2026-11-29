@@ -28,5 +28,5 @@
   WP.TASK_CATS = OPT.taskCats;
   WP.VENUE_STATUS = OPT.venueStatus;
   WP.PAYER_OPTS = [o('couple', 'Couple', 'purple'), o('groom', 'Groom side', 'blue'), o('bride', 'Bride side', 'pink'), o('half', '50 : 50', 'gray'), o('guests', 'By guest share', 'green')];
-  WP.GROUP_COLOR_TAG = { ceremony: 'blue', sdm: 'orange', media: 'green', attire: 'yellow', family: 'pink', travel: 'green' };
+  WP.GROUP_COLOR_TAG = { ceremony: 'blue', sdm: 'orange', media: 'green', attire: 'yellow', family: 'pink', travel: 'green', other: 'purple' };
 })();

@@ -36,7 +36,10 @@
       U.clear(body);
       U.append(body, [
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' } }, h('span.swatch', { style: { background: groupColor(cat.group), width: '12px', height: '12px' } }), h('span.muted.small', C.group(cat.group).en)),
-        h('div.drawer-title', { style: { marginBottom: '6px' } }, cat.en, ' ', h('span.muted', { style: { fontSize: '1rem', fontWeight: 500 } }, cat.ko)),
+        h('div.drawer-title', { style: { marginBottom: '6px' } }, cat.en, ' ', h('span.muted', { style: { fontSize: '1rem', fontWeight: 500 } }, cat.ko || '')),
+        cat.custom ? h('div.btn-row', { style: { marginBottom: '8px' } }, UI.tag('your own line', 'purple'),
+          h('button.btn.ghost.sm', { type: 'button', on: { click: () => lineDialog(cat.group, cat, draw) } }, '✎ Rename / move'),
+          h('button.btn.ghost.sm.danger', { type: 'button', on: { click: () => deleteLine(cat) } }, 'Delete line')) : null,
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' } },
           U.money2(item.skipped ? item.wouldBe : item.amount, { cls: 'big left' }),
           h('label.inline.small', UI.toggle(!item.skipped, (v) => set('skip:' + catId, v ? undefined : true), 'Include in budget'), item.skipped ? 'Ignored in totals' : 'Included in totals')),
@@ -55,10 +58,14 @@
           return h('label.opt' + (on ? '.on' : ''), input,
             h('span.o-name', o.en, o.ko ? h('span.muted', { style: { fontWeight: 400, marginLeft: '6px', fontSize: '.82rem' } }, o.ko) : null),
             h('span.o-price', priceText(o, ov), U.showUSD() ? h('div.tiny.muted', { style: { textAlign: 'right', fontWeight: 400 } }, U.usd(C.priceOf(o, 'typ', ov).v) + unitShort(o)) : null),
-            h('span.o-sub', UI.confLabel(o.conf), quoted ? UI.tag('your quote', 'blue') : null, o.custom ? UI.tag('custom', 'purple') : null, UI.src(o.src)),
+            h('span.o-sub', o.custom ? null : UI.confLabel(o.conf), quoted ? UI.tag('your quote', 'blue') : null, o.custom ? UI.tag('added by you', 'purple') : null, UI.src(o.src),
+              o.custom ? h('span', { style: { marginLeft: 'auto', display: 'inline-flex', gap: '2px' } },
+                h('button.btn.ghost.sm', { type: 'button', title: 'Edit option', on: { click: (e) => { e.preventDefault(); e.stopPropagation(); optionDialog(catId, o, draw); } } }, '✎'),
+                h('button.btn.ghost.sm.danger', { type: 'button', title: 'Delete option', on: { click: async (e) => { e.preventDefault(); e.stopPropagation(); if (await UI.confirm(`Delete the option “${o.en}”?`, { danger: true, ok: 'Delete' })) { S().remove('customOptions', o.id); draw(); } } } }, '✕')) : null),
             o.note ? h('span.o-sub', o.note) : null,
             o.img ? h('img.o-img', { src: o.img, alt: o.en, loading: 'lazy', referrerpolicy: 'no-referrer', on: { error: (e) => e.target.remove() } }) : null);
         })),
+        h('button.todo-add', { type: 'button', style: { marginTop: '6px' }, on: { click: () => optionDialog(catId, null, draw) } }, '＋ Add an option'),
         item.lines.length ? h('h3', 'Your numbers') : null,
         item.lines.length ? UI.props(item.lines.flatMap((l) => {
           const o = l.opt;
@@ -75,6 +82,79 @@
     draw();
     UI.drawer({ body, onClose: () => WP.render() });
   }
+
+  /* ---------- your own options and lines ---------- */
+  const UNITS = [{ value: 'flat', label: 'Flat amount' }, { value: 'perGuest', label: 'Per billed guest' }, { value: 'perPerson', label: 'Per person' }, { value: 'perUnit', label: 'Per item' }, { value: 'perTrip', label: 'Per trip' }, { value: 'perNight', label: 'Per night' }];
+  const needsQty = (u) => ['perPerson', 'perUnit', 'perTrip', 'perNight'].includes(u);
+
+  /** add or edit an option in a category (catId); after() redraws the caller */
+  function optionDialog(catId, existing, after) {
+    const cat = C.cat(catId);
+    const f = existing ? { en: existing.en, ko: existing.ko || '', typ: existing.typ, unit: existing.unit || 'flat', qty: existing.qty || 1, note: existing.note || '' } : { en: '', ko: '', typ: null, unit: 'flat', qty: 1, note: '' };
+    const qtyField = UI.field('Quantity', UI.input('number', f.qty, (v) => (f.qty = v), { min: '0', step: '1' }));
+    qtyField.style.display = needsQty(f.unit) ? '' : 'none';
+    UI.modal({
+      title: (existing ? 'Edit option · ' : 'Add an option · ') + cat.en, width: '460px',
+      body: h('div.stack',
+        UI.field('Name', UI.input('text', f.en, (v) => (f.en = v), { placeholder: 'e.g. Studio XYZ basic, or the quote you got' })),
+        UI.field('Korean name (optional)', UI.input('text', f.ko, (v) => (f.ko = v))),
+        UI.field('Price', UI.moneyInput(f.typ, (v) => (f.typ = v), { placeholder: 'e.g. 150만, $1,200, €850, CHF 120' })),
+        UI.field('Unit', UI.select(UNITS, f.unit, (v) => { f.unit = v; qtyField.style.display = needsQty(v) ? '' : 'none'; })),
+        qtyField,
+        UI.field('Note (optional)', UI.input('text', f.note, (v) => (f.note = v), { placeholder: 'What’s included, contact, link…' }))),
+      actions: [{ label: 'Cancel' }, { label: existing ? 'Save' : 'Add', primary: true, onClick: () => {
+        if (!f.en.trim() || f.typ == null) { UI.toast('Name and price are required', { err: true }); return false; }
+        const rec = { en: f.en.trim(), ko: f.ko.trim(), low: f.typ, typ: f.typ, high: f.typ, unit: f.unit, qty: needsQty(f.unit) ? U.num(f.qty, 1) : undefined, note: f.note.trim() };
+        if (existing) S().patch('customOptions', existing.id, rec, { silent: true });
+        else {
+          const o = S().upsert('customOptions', Object.assign({ id: U.uid('co-'), cat: catId }, rec), { silent: true });
+          S().setKV('selection', 'cat:' + catId, cat.type === 'multi' ? (S().sel('cat:' + catId) || []).concat(o.id) : o.id, { silent: true });
+        }
+        after ? after() : WP.render();
+      } }],
+    });
+  }
+
+  /** add (or rename/move) a budget line; a new line can start with its first price */
+  function lineDialog(groupId, existing, after) {
+    const f = existing ? { en: existing.en, ko: existing.ko || '', group: existing.group || 'other', payer: existing.payer || 'couple', type: existing.type || 'single' } : { en: '', ko: '', group: groupId || 'other', payer: 'couple', type: 'single', amount: null, unit: 'flat', qty: 1 };
+    const qtyField = UI.field('Quantity', UI.input('number', 1, (v) => (f.qty = v), { min: '0', step: '1' }));
+    qtyField.style.display = 'none';
+    UI.modal({
+      title: existing ? 'Rename or move line' : 'Add a cost line', width: '480px',
+      body: h('div.stack',
+        UI.field('Line name', UI.input('text', f.en, (v) => (f.en = v), { placeholder: 'e.g. Wedding car, Hair trial, Pre-wedding dinner' })),
+        UI.field('Korean name (optional)', UI.input('text', f.ko, (v) => (f.ko = v), { placeholder: '예: 웨딩카' })),
+        UI.field('Group', UI.select(C.groups().map((g) => ({ value: g.id, label: g.en + ' · ' + g.ko })), f.group, (v) => (f.group = v))),
+        existing ? null : UI.field('Amount (optional, you can add options later)', UI.moneyInput(null, (v) => (f.amount = v), { placeholder: 'e.g. 50만, $300, €120' })),
+        existing ? null : UI.field('Unit', UI.select(UNITS, 'flat', (v) => { f.unit = v; qtyField.style.display = needsQty(v) ? '' : 'none'; })),
+        existing ? null : qtyField,
+        UI.field('Who pays', UI.select(WP.PAYER_OPTS, f.payer, (v) => (f.payer = v))),
+        UI.field('Options', UI.seg([{ value: 'single', label: 'Pick one' }, { value: 'multi', label: 'Pick any (add-ons)' }], f.type, (v) => (f.type = v)))),
+      actions: [{ label: 'Cancel' }, { label: existing ? 'Save' : 'Add line', primary: true, onClick: () => {
+        if (!f.en.trim()) { UI.toast('Give the line a name', { err: true }); return false; }
+        if (existing) { S().patch('customCats', existing.id, { en: f.en.trim(), ko: f.ko.trim(), group: f.group, payer: f.payer, type: f.type }, { silent: true }); after ? after() : WP.render(); return; }
+        const cc = S().upsert('customCats', { id: U.uid('cc-'), en: f.en.trim(), ko: f.ko.trim(), group: f.group, payer: f.payer, type: f.type }, { silent: true });
+        if (f.amount != null) {
+          const o = S().upsert('customOptions', { id: U.uid('co-'), cat: cc.id, en: f.en.trim(), low: f.amount, typ: f.amount, high: f.amount, unit: f.unit, qty: needsQty(f.unit) ? U.num(f.qty, 1) : undefined, note: 'Added by ' + S().whoLabel(S().who()) }, { silent: true });
+          S().setKV('selection', 'cat:' + cc.id, f.type === 'multi' ? [o.id] : o.id, { silent: true });
+        }
+        S().changed('customCats');
+        UI.toast('Line added to ' + C.group(f.group).en);
+        if (f.amount == null) setTimeout(() => openCat(cc.id), 50);
+      } }],
+    });
+  }
+
+  async function deleteLine(cat) {
+    if (!(await UI.confirm(`Delete the line “${cat.en}” and its options?`, { danger: true, ok: 'Delete' }))) return;
+    S().list('customOptions').filter((o) => o.cat === cat.id).forEach((o) => S().remove('customOptions', o.id));
+    ['cat:', 'payer:', 'skip:'].forEach((k) => S().setKV('selection', k + cat.id, undefined, { silent: true }));
+    S().remove('customCats', cat.id);
+    UI.closeDrawers();
+    UI.toast('Line deleted');
+  }
+  WP.addBudgetLine = lineDialog;
 
   /* ---------- assumptions drawer ---------- */
   function openAssumptions() {
@@ -179,7 +259,7 @@
     else if (i.lines.length === 1) {
       const o = i.lines[0].opt;
       name = o.en;
-      sub = h('span', UI.conf(o.conf), i.lines[0].quoted ? 'your quote' : priceText(o, S().overrides()));
+      sub = h('span', UI.conf(o.custom ? null : o.conf), i.lines[0].quoted ? 'your quote' : priceText(o, S().overrides()));
     } else { name = i.lines.map((l) => l.opt.en).join(', '); sub = h('span', i.lines.length + ' selected'); }
     return h('button.choice' + (!i.lines.length ? '.muted' : ''), { type: 'button', title: name, on: { click: () => openCat(cat.id) } }, h('span.c-main', h('span.c-name', name), h('span.c-sub', sub)), h('span.chev', '›'));
   }
@@ -190,7 +270,7 @@
     const sub = U.sum(items, (i) => i.amount);
     const head = h('div.bsec-head', { role: 'button', tabindex: '0', 'aria-expanded': String(!coll) },
       h('span.caret', '▸'), h('span.gbar', { style: { background: groupColor(g.id) } }),
-      h('div', h('h3', g.en, ' ', h('span.ko', g.ko)), h('div.tiny.muted', `${items.filter((i) => i.amount > 0).length} of ${items.length} lines · ${Math.round(100 * sub / Math.max(1, r.subtotal))}% of the budget`)),
+      h('div', h('h3', g.en, ' ', h('span.ko', g.ko)), h('div.tiny.muted', `${items.filter((i) => i.amount > 0).length} of ${items.length} ${items.length === 1 ? 'line' : 'lines'} · ${Math.round(100 * sub / Math.max(1, r.subtotal))}% of the budget`)),
       h('span.right', U.money2(sub)));
     const toggle = () => { const c = Object.assign({}, S().prefs().collapsed || {}); c[key] = !coll; S().prefs().collapsed = c; U.lsSet('wp.prefs.v1', S().prefs()); WP.render(); };
     head.addEventListener('click', toggle);
@@ -203,12 +283,12 @@
         const quoted = i.lines.some((l) => l.quoted) || i.usedBooked;
         return h('tr' + (i.skipped ? '.skipped' : ''),
           h('td', h('div.inc', h('input', { type: 'checkbox', checked: !i.skipped, title: i.skipped ? 'Ignored in totals: tick to include' : 'Included: untick to ignore', 'aria-label': 'Include ' + cat.en, on: { change: (e) => S().setSel('skip:' + cat.id, e.target.checked ? undefined : true) } }))),
-          h('td', h('div.cell-item', { on: { click: () => openCat(cat.id) } }, h('span.nm', cat.en), h('span.ko', cat.ko))),
+          h('td', h('div.cell-item', { on: { click: () => openCat(cat.id) } }, h('span.nm', cat.en, cat.custom ? h('span.pill.c-purple', { style: { height: '16px', fontSize: '.64rem', marginLeft: '6px', verticalAlign: 'middle' } }, 'yours') : null), h('span.ko', cat.ko || ''))),
           h('td', { style: { padding: '0 4px' } }, choiceCell(i, r)),
           h('td.num.muted.small', qtyText(i)),
           h('td.num', (i.amount || i.wouldBe) ? U.money2(i.skipped ? i.wouldBe : i.amount) : h('span.muted', '—'), quoted ? h('div', h('span.pill.c-blue', { style: { height: '17px', fontSize: '.68rem' } }, i.usedBooked ? 'booked' : 'quote')) : null),
           h('td.c-pill', UI.pillSelect(WP.PAYER_OPTS, i.payer, (v) => S().setSel('payer:' + cat.id, v), { label: 'Who pays' })));
-      })));
+      }).concat([h('tr.add-row', { on: { click: () => lineDialog(g.id) } }, h('td', { colspan: 6 }, '＋ Add a line to ' + g.en))])));
     return h('section.bsec' + (coll ? '' : '.open'), head, table ? h('div', { style: { overflowX: 'auto' } }, table) : null);
   }
 
@@ -227,22 +307,12 @@
   WP.saveScenario = saveScenario;
   WP.openBudgetCat = openCat;
 
-  async function addCustomOption() {
-    const cats = C.categories();
-    const f = { cat: cats[0].id, en: '', typ: null, unit: 'flat' };
+  function addCustomOption() {
+    let cat = C.categories()[0].id;
     UI.modal({
-      title: 'Add your own option', width: '440px',
-      body: h('div.stack',
-        UI.field('Category', UI.select(cats.map((c) => ({ value: c.id, label: c.en })), f.cat, (v) => (f.cat = v))),
-        UI.field('Name', UI.input('text', '', (v) => (f.en = v), { placeholder: 'e.g. Studio XYZ basic' })),
-        UI.field('Price (KRW, or $ for USD)', UI.moneyInput(null, (v) => (f.typ = v), { placeholder: 'e.g. 150만' })),
-        UI.field('Unit', UI.select([{ value: 'flat', label: 'Flat' }, { value: 'perGuest', label: 'Per billed guest' }, { value: 'perUnit', label: 'Per item' }, { value: 'perTrip', label: 'Per trip' }], 'flat', (v) => (f.unit = v)))),
-      actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onClick: () => {
-        if (!f.en || f.typ == null) { UI.toast('Name and price are required', { err: true }); return false; }
-        const rec = S().upsert('customOptions', { id: U.uid('co-'), cat: f.cat, en: f.en, low: f.typ, typ: f.typ, high: f.typ, unit: f.unit, conf: 'med', note: 'Added by ' + S().whoLabel(S().who()) });
-        const cat = C.cat(f.cat);
-        S().setSel('cat:' + cat.id, cat.type === 'multi' ? (S().sel('cat:' + cat.id) || []).concat(rec.id) : rec.id);
-      } }],
+      title: 'Add an option to…', width: '420px',
+      body: UI.field('Category', UI.select(C.categories().map((c) => ({ value: c.id, label: C.group(c.group).en + ' › ' + c.en })), cat, (v) => (cat = v))),
+      actions: [{ label: 'Cancel' }, { label: 'Next', primary: true, onClick: () => { setTimeout(() => optionDialog(cat, null, () => WP.render()), 0); } }],
     });
   }
 
@@ -257,7 +327,7 @@
         else WP.render();
       }, { style: { width: '170px' } });
       view.appendChild(UI.pageHead('💰', 'Budget', '예산', 'Totals first, then one line per item. Click any line for options, sources and your own quote.',
-        [load, h('button.btn', { type: 'button', on: { click: saveScenario } }, 'Save as scenario'), h('button.btn.ghost', { type: 'button', on: { click: () => copySummary(r) } }, 'Copy summary')]));
+        [load, h('button.btn', { type: 'button', on: { click: () => lineDialog('other') } }, '＋ Add a line'), h('button.btn', { type: 'button', on: { click: saveScenario } }, 'Save as scenario'), h('button.btn.ghost', { type: 'button', on: { click: () => copySummary(r) } }, 'Copy summary')]));
       view.appendChild(topCards(r));
       const g = r.gn;
       view.appendChild(h('div.chips', { style: { margin: '4px 0 16px' } },
@@ -269,7 +339,7 @@
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '💱 $1 = ', h('b', U.num(S().setting('fx'), 0).toLocaleString() + '원')),
         sel.useBooked ? h('button.chip', { type: 'button', on: { click: openAssumptions } }, '📌 ', h('b', 'booked quotes on')) : null));
       C.groups().forEach((grp) => { const items = r.items.filter((i) => i.group === grp.id); if (items.length) view.appendChild(section(grp, items, r)); });
-      view.appendChild(h('div.btn-row', h('button.btn.ghost.sm', { type: 'button', on: { click: addCustomOption } }, '＋ Add your own option'), h('a.btn.ghost.sm', { href: '#/scenarios' }, 'Compare scenarios →')));
+      view.appendChild(h('div.btn-row', h('button.btn.sm', { type: 'button', on: { click: () => lineDialog('other') } }, '＋ Add a cost line'), h('button.btn.ghost.sm', { type: 'button', on: { click: addCustomOption } }, '＋ Add an option to a category'), h('a.btn.ghost.sm', { href: '#/scenarios' }, 'Compare scenarios →')));
     },
   };
 })();
