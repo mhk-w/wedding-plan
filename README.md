@@ -52,11 +52,13 @@ Prices were collected on 2026-11-29 from official venue price lists, the Korea C
 
 When the data key expires, use **Replace shared key** in the same panel. Everyone gets a new password.
 
-## RSVP invite links
+## Invitation & RSVP
 
-Guests answer at `rsvp.html?side=groom` or `rsvp.html?side=bride` (Korean/English, no login). Replies go to a Google Sheet the admin owns via a small Apps Script (Settings → RSVP form shows the code, with a secret, and the four setup steps). The site reads the sheet with the secret and adds or updates guests automatically; re-submitting updates the same guest. The public `rsvp.json` holds only the form endpoint and the couple's names, date and venue.
+The admin designs the mobile invitation on **Invitation & RSVP** (greeting, families, venue and map, directions, gift accounts, deadline, fields and custom questions, colour) with a live phone preview, then presses **Publish**, which writes the public `rsvp.json`. Guests open `rsvp.html?side=groom` or `?side=bride` (Korean/English, no login).
 
-Short link to the site: https://is.gd/Kadvj3
+Replies are encrypted in the guest's browser (RSA-OAEP + AES-GCM) with a key pair created on the Setup tab and stored in a Firebase Firestore collection through its REST API. The private key lives only in the private plan, so the database holds unreadable data; the rules allow create (fixed shape) and read, never update or delete. The guest pages' **RSVP responses** tab decrypts them and adds or updates guests automatically; replies received by phone can be logged by hand.
+
+Short links (after the `mhk-w.github.io` repo exists): https://mhk-w.github.io (overview), https://mhk-w.github.io/g and /b (invitations). Also https://is.gd/Kadvj3.
 
 ## Updating prices
 

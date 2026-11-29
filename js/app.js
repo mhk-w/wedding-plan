@@ -2,7 +2,7 @@
 (function () {
   const WP = (window.WP = window.WP || {});
   const U = WP.util, UI = WP.ui, h = U.h;
-  WP.VERSION = '2026.11.29-9'; // bump together with the ?v= tags in index.html on every deploy
+  WP.VERSION = '2026.11.29-10'; // bump together with the ?v= tags in index.html on every deploy
 
   const NAV = [
     { section: '', items: [['overview', '🏠', 'Overview', '한눈에']] },
@@ -15,6 +15,7 @@
       ['guests-groom', '🤵', "Groom's guests", '신랑측'],
       ['guests-bride', '👰', "Bride's guests", '신부측'],
       ['family', '🤝', 'Families & 상견례', '가족'],
+      ['invite', '💌', 'Invitation & RSVP', '청첩장'],
     ] },
     { section: 'Track', items: [
       ['timeline', '🗓️', 'Timeline', '일정'],
