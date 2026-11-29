@@ -9,7 +9,9 @@
     const notes = h('textarea', { rows: 3, placeholder: 'Impressions, who you spoke to, follow-ups…' });
     notes.value = get('notes');
     notes.addEventListener('change', () => set('notes')(notes.value));
+    const photos = v.photos || [];
     return h('section.card',
+      photos.length ? h('div.photos', { style: { marginBottom: '12px' } }, photos.slice(0, 3).map((p) => h('figure', h('a', { href: p.url, target: '_blank', rel: 'noopener' }, h('img', { src: p.url, alt: p.caption, loading: 'lazy', referrerpolicy: 'no-referrer', on: { error: (e) => e.target.closest('figure').remove() } })), h('figcaption', { title: p.caption }, p.caption)))) : null,
       h('div', { style: { display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '10px' } },
         h('div', { style: { flex: 1, minWidth: 0 } }, h('h2', { style: { fontSize: '1.15rem' } }, v.name), h('div.muted.small', v.ko)),
         UI.pillSelect(WP.OPT.venueStatus, get('status') || 'considering', (x) => S().setKV('venueqa', 'status:' + v.id, x), { label: 'Status' })),
@@ -23,6 +25,26 @@
           UI.props([['Visit date', UI.input('date', get('tour'), set('tour'))], ['Target slot', UI.input('text', get('slot'), set('slot'), { placeholder: 'e.g. Sun 2027-11-28 15:00' })], ['Quoted total', UI.moneyInput(get('quote'), set('quote'))]]),
           notes), { open: !!get('notes') })),
       h('div.btn-row', { style: { marginTop: '10px' } }, v.links.map((l) => h('a.btn.ghost.sm', { href: l.url, target: '_blank', rel: 'noopener' }, l.label + ' ↗'))));
+  }
+
+  function applySteps(v) {
+    const steps = v.apply || [];
+    if (!steps.length) return null;
+    const key = (st) => 'step:' + v.id + ':' + st.id;
+    const done = steps.filter((st) => S().kv('venueqa', key(st), false)).length;
+    return h('section.card',
+      h('div.block-head', { style: { minHeight: 0, marginBottom: '6px' } }, h('h3', { style: { fontSize: '1rem' } }, v.short + ' · how to apply'), h('span.count', `${done}/${steps.length}`)),
+      h('div.meter', { style: { marginTop: 0, marginBottom: '8px' } }, h('div', { style: { width: (100 * done / steps.length) + '%', background: 'var(--s3)' } })),
+      h('div.steps-list', steps.map((st, i) => {
+        const on = !!S().kv('venueqa', key(st), false);
+        const row = h('div.step-item' + (on ? '.done' : ''), { role: 'checkbox', 'aria-checked': String(on), tabindex: '0', style: { cursor: 'pointer' } },
+          h('span.n', on ? '✓' : String(i + 1)),
+          h('div', h('div', h('span.t', st.t), st.when ? h('span.w', st.when) : null), st.d ? h('div.d', st.d, st.src ? [' ', UI.src(st.src)] : null) : null));
+        const flip = () => S().setKV('venueqa', key(st), !on);
+        row.addEventListener('click', (e) => { if (e.target.closest('a')) return; flip(); });
+        row.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
+        return row;
+      })));
   }
 
   function costCurve() {
@@ -57,6 +79,7 @@
       const venues = WP.DEFAULTS.venues;
       view.appendChild(UI.pageHead('🏛️', 'Venues', '예식장', 'Eligibility and booking windows matter more than price here.'));
       view.appendChild(h('div.cols.cols-2', venues.map(venueCard)));
+      if (venues.some((v) => (v.apply || []).length)) view.appendChild(UI.block('How to apply', h('div.cols.cols-2', venues.map(applySteps)), { actions: [h('span.tiny.muted', 'Tick steps as you go; progress shows on the Overview.')] }));
       view.appendChild(UI.block('Cost vs. guest count', h('div.card', costCurve())));
       view.appendChild(h('div.block.stack', { style: { gap: '4px' } },
         UI.toggleBlock('venue-compare', 'Side by side', compareTable(venues)),

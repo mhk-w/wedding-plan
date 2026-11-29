@@ -1,4 +1,5 @@
-/* Budget: one compact line per category (Airtable-style sheet). Click a line for options, sources and your own quote. */
+/* Budget: totals and who-pays on top, then one card per group with a clean line per category.
+   Every choice looks the same (name + price basis); click it for options, sources, photos and your own quote. */
 (function () {
   const WP = window.WP, U = WP.util, UI = WP.ui, C = WP.calc, h = U.h;
   const S = () => WP.store;
@@ -12,6 +13,12 @@
     const p = C.priceOf(o, 'typ', ov);
     if (p.quoted) return U.krw(p.v) + unitShort(o);
     return (p.low !== p.high ? U.krw(p.low) + '–' + U.krw(p.high) : U.krw(p.v)) + unitShort(o);
+  }
+  function qtyText(item) {
+    const l = item.lines[0];
+    if (!l || !l.opt.unit || l.opt.unit === 'flat') return '';
+    const n = Math.round(l.qty).toLocaleString();
+    return { perGuest: n + ' guests', perAttendee: n + ' guests', perCard: n + ' cards', perTrip: '× ' + n + ' trips', perNight: '× ' + n + ' nights', perPerson: '× ' + n + ' people', perUnit: '× ' + n }[l.opt.unit] || n;
   }
 
   /* ---------- category drawer ---------- */
@@ -29,11 +36,13 @@
       U.clear(body);
       U.append(body, [
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' } }, h('span.swatch', { style: { background: groupColor(cat.group), width: '12px', height: '12px' } }), h('span.muted.small', C.group(cat.group).en)),
-        h('div.drawer-title', { style: { marginBottom: '2px' } }, cat.en, ' ', h('span.muted', { style: { fontSize: '1rem', fontWeight: 500 } }, cat.ko)),
-        h('div.sum-total', { style: { fontSize: '1.5rem', margin: '6px 0 2px' } }, item.amount ? U.krw(item.amount) : '—'),
-        item.inactive ? UI.callout('📦', cat.inactiveText || 'Covered by your package.', 'info') : null,
+        h('div.drawer-title', { style: { marginBottom: '6px' } }, cat.en, ' ', h('span.muted', { style: { fontSize: '1rem', fontWeight: 500 } }, cat.ko)),
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' } },
+          U.money2(item.skipped ? item.wouldBe : item.amount, { cls: 'big left' }),
+          h('label.inline.small', UI.toggle(!item.skipped, (v) => set('skip:' + catId, v ? undefined : true), 'Include in budget'), item.skipped ? 'Ignored in totals' : 'Included in totals')),
+        item.inactive ? h('div', { style: { marginTop: '10px' } }, UI.callout('📦', cat.inactiveText || 'Covered by your package.', 'info')) : null,
         cat.desc ? h('p.small.ink2', cat.desc) : null,
-        h('h3', cat.type === 'multi' ? 'Options (pick any)' : 'Options (pick one)'),
+        h('h3', cat.type === 'multi' ? 'Options · pick any' : 'Options · pick one'),
         h('div.opts', avail.map((o) => {
           const on = chosen.has(o.id);
           const quoted = ov['price:' + o.id] != null;
@@ -44,9 +53,10 @@
           });
           return h('label.opt' + (on ? '.on' : ''), input,
             h('span.o-name', o.en, o.ko ? h('span.muted', { style: { fontWeight: 400, marginLeft: '6px', fontSize: '.82rem' } }, o.ko) : null),
-            h('span.o-price', priceText(o, ov)),
+            h('span.o-price', priceText(o, ov), U.showUSD() ? h('div.tiny.muted', { style: { textAlign: 'right', fontWeight: 400 } }, U.usd(C.priceOf(o, 'typ', ov).v) + unitShort(o)) : null),
             h('span.o-sub', UI.confLabel(o.conf), quoted ? UI.tag('your quote', 'blue') : null, o.custom ? UI.tag('custom', 'purple') : null, UI.src(o.src)),
-            o.note ? h('span.o-sub', o.note) : null);
+            o.note ? h('span.o-sub', o.note) : null,
+            o.img ? h('img.o-img', { src: o.img, alt: o.en, loading: 'lazy', referrerpolicy: 'no-referrer', on: { error: (e) => e.target.remove() } }) : null);
         })),
         item.lines.length ? h('h3', 'Your numbers') : null,
         item.lines.length ? UI.props(item.lines.flatMap((l) => {
@@ -96,6 +106,7 @@
           ['Price level', UI.seg([{ value: 'low', label: 'Low' }, { value: 'typ', label: 'Typical' }, { value: 'high', label: 'High' }], sel.level || 'typ', set('level'))],
           ['Contingency (%)', UI.input('number', sel.contingencyPct, set('contingencyPct'), { min: '0', max: '50', step: '1' })],
           ['KRW per USD', h('span.row-ctl', UI.input('number', S().setting('fx'), (v) => { S().setKV('settings', 'fx', v, { silent: true }); draw(); }, { min: '500', step: '1', style: { width: '100px' } }), fxBtn)],
+          ['Show USD', UI.toggle(S().setting('showUSD') !== false, (v) => { S().setKV('settings', 'showUSD', v, { silent: true }); draw(); })],
           ['Use booked vendor quotes', UI.toggle(!!sel.useBooked, set('useBooked'))],
         ]),
         h('p.tiny.muted', 'Gift defaults: about 10만 per envelope when attending, 5만 when not (2025–26 surveys).'),
@@ -117,78 +128,91 @@
     finally { if (btn) btn.disabled = false; }
   };
 
-  /* ---------- sheet ---------- */
-  function sheet(r) {
-    const tbody = h('tbody');
-    C.groups().forEach((g) => {
-      const items = r.items.filter((i) => i.group === g.id);
-      if (!items.length) return;
-      const key = 'grp:budget:' + g.id;
-      const coll = (S().prefs().collapsed || {})[key];
-      const grp = h('tr.grp' + (coll ? '' : '.open'), h('td', { colspan: 6 }, h('span.caret', '▸'), h('span.swatch', { style: { background: groupColor(g.id), marginRight: '8px' } }), g.en, h('span.grp-meta', g.ko), h('span', { style: { float: 'right' } }, U.krw(U.sum(items, (i) => i.amount)))));
-      grp.addEventListener('click', () => { const c = Object.assign({}, S().prefs().collapsed || {}); c[key] = !coll; S().prefs().collapsed = c; U.lsSet('wp.prefs.v1', S().prefs()); WP.render(); });
-      tbody.appendChild(grp);
-      if (coll) return;
-      items.forEach((i) => {
-        const cat = i.cat;
-        const avail = C.availableOptions(cat.id, C.venueIdOf(r.sel));
-        let choice;
-        if (i.inactive) choice = UI.tag('in package', 'blue');
-        else if (cat.type === 'multi') {
-          const n = (r.sel['cat:' + cat.id] || []).length;
-          choice = h('button.chip', { type: 'button', on: { click: () => openCat(cat.id) } }, n ? h('b', n + ' selected') : 'None', ' ▾');
-        } else {
-          choice = UI.select(avail.map((o) => ({ value: o.id, label: o.en })), r.sel['cat:' + cat.id], (v) => S().setSel('cat:' + cat.id, v), { 'aria-label': cat.en, style: { width: '100%', border: 0, background: 'transparent', height: 'calc(var(--row-h) - 1px)' } });
-        }
-        const l0 = i.lines[0];
-        const qtyText = l0 && l0.opt.unit && l0.opt.unit !== 'flat' ? Math.round(l0.qty).toLocaleString() + (l0.opt.unit === 'perGuest' || l0.opt.unit === 'perAttendee' ? ' guests' : '') : '';
-        const quoted = i.lines.some((l) => l.quoted) || i.usedBooked;
-        tbody.appendChild(h('tr' + (i.amount ? '' : '.done'),
-          h('td.rownum', h('span.n', ''), h('button.open-btn', { type: 'button', 'aria-label': 'Open ' + cat.en, on: { click: () => openCat(cat.id) } }, '↗')),
-          h('td.ellip', { style: { cursor: 'pointer' }, title: cat.en + ' · ' + cat.ko, on: { click: () => openCat(cat.id) } }, h('span', { style: { fontWeight: 500 } }, cat.en), h('span.muted.tiny', { style: { marginLeft: '6px' } }, cat.ko)),
-          h('td' + (cat.type === 'multi' || i.inactive ? '.ellip' : '.c-input'), choice),
-          h('td.num.muted.small', qtyText),
-          h('td.num', { style: { fontWeight: 600 } }, i.amount ? U.krw(i.amount) : '—', quoted ? h('span.pill.c-blue', { style: { marginLeft: '6px', height: '18px', fontSize: '.7rem' } }, i.usedBooked ? 'booked' : 'quote') : null),
-          h('td.c-pill', UI.pillSelect(WP.PAYER_OPTS, i.payer, (v) => S().setSel('payer:' + cat.id, v), { label: 'Who pays' }))));
-      });
-    });
-    if (r.contingency) tbody.appendChild(h('tr', h('td'), h('td', 'Contingency'), h('td.muted.small', (r.sel.contingencyPct || 0) + '% buffer for 추가금'), h('td'), h('td.num', { style: { fontWeight: 600 } }, U.krw(r.contingency)), h('td')));
-    return h('div.grid-wrap', h('table.grid.sheet',
-      h('colgroup', h('col', { style: { width: '40px' } }), h('col'), h('col', { style: { width: '30%' } }), h('col', { style: { width: '74px' } }), h('col', { style: { width: '112px' } }), h('col', { style: { width: '122px' } })),
-      h('thead', h('tr', h('th'), h('th', h('span.ftype', 'Aa'), 'Item'), h('th', h('span.ftype', '◉'), 'Choice'), h('th.num', h('span.ftype', '#'), 'Qty'), h('th.num', h('span.ftype', '₩'), 'Amount'), h('th', h('span.ftype', '◉'), 'Who pays'))),
-      tbody,
-      h('tfoot', h('tr', h('td'), h('td', 'Total'), h('td'), h('td'), h('td.num', { style: { fontWeight: 700, color: 'var(--ink)' } }, U.krw(r.total)), h('td')))));
+  /* ---------- top: totals, split, who pays ---------- */
+  function segbar(r, thin) {
+    const parts = C.groups().map((g) => ({ g, v: r.byGroup[g.id] || 0 })).filter((x) => x.v > 0);
+    const tot = U.sum(parts, (x) => x.v) || 1;
+    return h('div.segbar' + (thin ? '.thin' : ''), parts.map((x) => {
+      const pct = Math.round(100 * x.v / tot);
+      const seg = h('div', { style: { flex: String(x.v), background: groupColor(x.g.id) }, tabindex: thin ? null : '0' }, !thin && pct >= 8 ? pct + '%' : '');
+      UI.tip(seg, () => h('div', h('strong', x.g.en), h('div', U.moneyText(x.v)), h('div.muted', pct + '% of the total')));
+      return seg;
+    }));
+  }
+  WP.budgetSegbar = segbar;
+
+  function topCards(r) {
+    const g = r.gn;
+    const skipped = r.items.filter((i) => i.skipped);
+    const payRow = (label, color, v) => h('div.sum-row', { style: { alignItems: 'center' } }, h('span.pill.c-' + color, label), U.money2(v));
+    return h('div.budget-top',
+      h('div.card',
+        h('div.card-label', 'Estimated total'),
+        U.money2(r.total, { cls: 'big left' }),
+        h('div.tiny.muted', `range ${U.krw(r.low)}–${U.krw(r.high)}` + (r.contingency ? ` · incl. ${r.sel.contingencyPct}% buffer` : '')),
+        segbar(r),
+        UI.legend(C.groups().filter((x) => r.byGroup[x.id] > 0).map((x) => ({ label: x.en, color: groupColor(x.id) }))),
+        g.shortfall > 0 ? UI.callout('⚠️', `Paying for ${g.shortfall} empty seats (venue minimum ${g.minGuests})`, 'warn') : null),
+      h('div.card',
+        h('div.card-label', 'After 축의금'),
+        U.money2(r.net, { cls: 'big left' }),
+        h('div.divider'),
+        h('div.sum-row', h('span.muted', '축의금 estimate'), h('span.v', '− ' + U.krw(r.gifts.total))),
+        h('div.sum-row', h('span.muted', 'Guests expected / billed'), h('span.v', `${g.total} / ${g.billed}`)),
+        h('div.sum-row', h('span.muted', 'Per attending guest'), h('span.v', U.krw(r.perGuest)))),
+      h('div.card',
+        h('div.card-label', 'Who pays'),
+        h('div.stack', { style: { gap: '6px', marginTop: '6px' } }, payRow('Couple', 'purple', r.byPayer.couple), payRow('Groom side', 'blue', r.byPayer.groom), payRow('Bride side', 'pink', r.byPayer.bride)),
+        h('div.tiny.muted', { style: { marginTop: '8px' } }, `축의금 · groom side ≈ ${U.krw(r.gifts.groom.total)}, bride side ≈ ${U.krw(r.gifts.bride.total)}`),
+        skipped.length ? h('div.tiny.muted', { style: { marginTop: '4px' } }, `${skipped.length} row${skipped.length > 1 ? 's' : ''} ignored (${U.krw(U.sum(skipped, (i) => i.wouldBe))})`) : null));
   }
 
-  function summary(r) {
-    const g = r.gn;
-    const groups = C.groups().map((x) => ({ label: x.en, value: r.byGroup[x.id] || 0, color: groupColor(x.id) })).filter((x) => x.value > 0);
-    return h('div.sum-panel',
-      h('div.card',
-        h('div.small.muted', 'Estimated total'),
-        h('div.sum-total', U.krw(r.total)),
-        h('div.small.muted', (U.showUSD() ? U.usd(r.total) + ' · ' : '') + 'range ' + U.krw(r.low) + '–' + U.krw(r.high)),
-        g.shortfall > 0 ? h('div', { style: { marginTop: '8px' } }, UI.callout('⚠️', `Paying for ${g.shortfall} empty seats (minimum ${g.minGuests})`, 'warn')) : null,
-        h('div.divider'),
-        h('div.sum-row', h('span.muted', 'Guests expected / billed'), h('span.v', `${g.total} / ${g.billed}`)),
-        h('div.sum-row', h('span.muted', 'Per attending guest'), h('span.v', U.krw(r.perGuest))),
-        h('div.sum-row', h('span.muted', '축의금 (estimate)'), h('span.v', '− ' + U.krw(r.gifts.total))),
-        h('div.sum-row', { style: { fontSize: '1rem', marginTop: '4px' } }, h('strong', 'Net cost'), h('span.v', U.krw(r.net)))),
-      h('div.card',
-        h('div.small', { style: { fontWeight: 650, marginBottom: '4px' } }, 'Who pays'),
-        h('div.sum-row', h('span', h('span.pill.c-purple', 'Couple')), h('span.v', U.krw(r.byPayer.couple))),
-        h('div.sum-row', h('span', h('span.pill.c-blue', 'Groom side')), h('span.v', U.krw(r.byPayer.groom))),
-        h('div.sum-row', h('span', h('span.pill.c-pink', 'Bride side')), h('span.v', U.krw(r.byPayer.bride))),
-        h('div.tiny.muted', { style: { marginTop: '4px' } }, `축의금: groom side ≈ ${U.krw(r.gifts.groom.total)}, bride side ≈ ${U.krw(r.gifts.bride.total)}`)),
-      h('div.card', h('div.small', { style: { fontWeight: 650, marginBottom: '6px' } }, 'By group'), UI.hbars(groups)),
-      h('div.btn-row', h('button.btn.sm', { type: 'button', on: { click: () => copySummary(r) } }, 'Copy summary'), h('a.btn.sm', { href: '#/scenarios' }, 'Compare scenarios →')));
+  /* ---------- sections ---------- */
+  function choiceCell(i, r) {
+    const cat = i.cat;
+    if (i.inactive) return h('button.choice.muted', { type: 'button', on: { click: () => openCat(cat.id) } }, h('span.c-main', h('span.c-name', 'Included in 스드메 package')), h('span.chev', '›'));
+    let name, sub;
+    if (!i.lines.length) { name = cat.type === 'multi' ? 'None selected' : '—'; sub = h('span', cat.type === 'multi' ? 'Click to add upgrades' : ''); }
+    else if (i.lines.length === 1) {
+      const o = i.lines[0].opt;
+      name = o.en;
+      sub = h('span', UI.conf(o.conf), i.lines[0].quoted ? 'your quote' : priceText(o, S().overrides()));
+    } else { name = i.lines.map((l) => l.opt.en).join(', '); sub = h('span', i.lines.length + ' selected'); }
+    return h('button.choice' + (!i.lines.length ? '.muted' : ''), { type: 'button', title: name, on: { click: () => openCat(cat.id) } }, h('span.c-main', h('span.c-name', name), h('span.c-sub', sub)), h('span.chev', '›'));
+  }
+
+  function section(g, items, r) {
+    const key = 'grp:budget:' + g.id;
+    const coll = (S().prefs().collapsed || {})[key];
+    const sub = U.sum(items, (i) => i.amount);
+    const head = h('div.bsec-head', { role: 'button', tabindex: '0', 'aria-expanded': String(!coll) },
+      h('span.caret', '▸'), h('span.gbar', { style: { background: groupColor(g.id) } }),
+      h('div', h('h3', g.en, ' ', h('span.ko', g.ko)), h('div.tiny.muted', `${items.filter((i) => i.amount > 0).length} of ${items.length} lines · ${Math.round(100 * sub / Math.max(1, r.subtotal))}% of the budget`)),
+      h('span.right', U.money2(sub)));
+    const toggle = () => { const c = Object.assign({}, S().prefs().collapsed || {}); c[key] = !coll; S().prefs().collapsed = c; U.lsSet('wp.prefs.v1', S().prefs()); WP.render(); };
+    head.addEventListener('click', toggle);
+    head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    const table = coll ? null : h('table.grid.sheet',
+      h('colgroup', h('col', { style: { width: '52px' } }), h('col', { style: { width: '24%' } }), h('col'), h('col', { style: { width: '104px' } }), h('col', { style: { width: '130px' } }), h('col', { style: { width: '132px' } })),
+      h('thead', h('tr', h('th', { title: 'Include in totals' }, '✓'), h('th', 'Item'), h('th', 'Choice'), h('th', { style: { textAlign: 'right' } }, 'Quantity'), h('th', { style: { textAlign: 'right' } }, 'Amount'), h('th', 'Who pays'))),
+      h('tbody', items.map((i) => {
+        const cat = i.cat;
+        const quoted = i.lines.some((l) => l.quoted) || i.usedBooked;
+        return h('tr' + (i.skipped ? '.skipped' : ''),
+          h('td', h('div.inc', h('input', { type: 'checkbox', checked: !i.skipped, title: i.skipped ? 'Ignored in totals: tick to include' : 'Included: untick to ignore', 'aria-label': 'Include ' + cat.en, on: { change: (e) => S().setSel('skip:' + cat.id, e.target.checked ? undefined : true) } }))),
+          h('td', h('div.cell-item', { on: { click: () => openCat(cat.id) } }, h('span.nm', cat.en), h('span.ko', cat.ko))),
+          h('td', { style: { padding: '0 4px' } }, choiceCell(i, r)),
+          h('td.num.muted.small', qtyText(i)),
+          h('td.num', (i.amount || i.wouldBe) ? U.money2(i.skipped ? i.wouldBe : i.amount) : h('span.muted', '—'), quoted ? h('div', h('span.pill.c-blue', { style: { height: '17px', fontSize: '.68rem' } }, i.usedBooked ? 'booked' : 'quote')) : null),
+          h('td.c-pill', UI.pillSelect(WP.PAYER_OPTS, i.payer, (v) => S().setSel('payer:' + cat.id, v), { label: 'Who pays' })));
+      })));
+    return h('section.bsec' + (coll ? '' : '.open'), head, table ? h('div', { style: { overflowX: 'auto' } }, table) : null);
   }
 
   function copySummary(r) {
     const lines = [`[결혼 예산] ${U.krw(r.total)} (${U.usd(r.total)}) · 축의금 후 ${U.krw(r.net)}`, `하객 ${r.gn.total}명 / 보증 ${r.gn.billed}명`];
     r.items.filter((i) => i.amount > 0).forEach((i) => lines.push(`- ${i.cat.ko || i.cat.en}: ${i.lines.map((l) => l.opt.ko || l.opt.en).join(', ')} … ${U.krw(i.amount)}`));
-    const text = lines.join('\n');
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => UI.toast('Copied for KakaoTalk'), () => UI.toast('Copy failed', { err: true }));
+    (navigator.clipboard ? navigator.clipboard.writeText(lines.join('\n')) : Promise.reject()).then(() => UI.toast('Copied for KakaoTalk'), () => UI.toast('Copy failed', { err: true }));
   }
 
   async function saveScenario() {
@@ -208,7 +232,7 @@
       body: h('div.stack',
         UI.field('Category', UI.select(cats.map((c) => ({ value: c.id, label: c.en })), f.cat, (v) => (f.cat = v))),
         UI.field('Name', UI.input('text', '', (v) => (f.en = v), { placeholder: 'e.g. Studio XYZ basic' })),
-        UI.field('Price (KRW, or $ for USD)', UI.moneyInput(null, (v) => (f.typ = v))),
+        UI.field('Price (KRW, or $ for USD)', UI.moneyInput(null, (v) => (f.typ = v), { placeholder: 'e.g. 150만' })),
         UI.field('Unit', UI.select([{ value: 'flat', label: 'Flat' }, { value: 'perGuest', label: 'Per billed guest' }, { value: 'perUnit', label: 'Per item' }, { value: 'perTrip', label: 'Per trip' }], 'flat', (v) => (f.unit = v)))),
       actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onClick: () => {
         if (!f.en || f.typ == null) { UI.toast('Name and price are required', { err: true }); return false; }
@@ -229,17 +253,20 @@
         if (sc && (await UI.confirm(`Replace the current choices with “${sc.name}”?`))) { Object.entries(C.fullSelection(sc.selection)).forEach(([k, v]) => S().setKV('selection', k, v, { silent: true })); S().changed('selection'); }
         else WP.render();
       }, { style: { width: '170px' } });
-      view.appendChild(UI.pageHead('💰', 'Budget', '예산', 'One line per category. Click a line for options, sources and your own quote.',
-        [load, h('button.btn', { type: 'button', on: { click: saveScenario } }, 'Save as scenario')]));
+      view.appendChild(UI.pageHead('💰', 'Budget', '예산', 'Totals first, then one line per item. Click any line for options, sources and your own quote.',
+        [load, h('button.btn', { type: 'button', on: { click: saveScenario } }, 'Save as scenario'), h('button.btn.ghost', { type: 'button', on: { click: () => copySummary(r) } }, 'Copy summary')]));
+      view.appendChild(topCards(r));
       const g = r.gn;
-      view.appendChild(h('div.chips', { style: { marginBottom: '14px' } },
+      view.appendChild(h('div.chips', { style: { margin: '4px 0 16px' } },
+        h('span.small.muted', { style: { alignSelf: 'center', marginRight: '4px' } }, 'Assumptions'),
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '👥 ', h('b', String(g.total)), ' guests', g.billed > g.total ? ` · billed ${g.billed}` : ''),
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '💵 ', h('b', { low: 'Low', typ: 'Typical', high: 'High' }[sel.level || 'typ']), ' prices'),
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '🧧 ', h('b', U.krw(sel.giftAmount)), ' per envelope'),
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '🛟 ', h('b', (sel.contingencyPct || 0) + '%'), ' buffer'),
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '💱 $1 = ', h('b', U.num(S().setting('fx'), 0).toLocaleString() + '원')),
         sel.useBooked ? h('button.chip', { type: 'button', on: { click: openAssumptions } }, '📌 ', h('b', 'booked quotes on')) : null));
-      view.appendChild(h('div.budget-layout', h('div', sheet(r), h('div', { style: { marginTop: '8px' } }, h('button.btn.ghost.sm', { type: 'button', on: { click: addCustomOption } }, '＋ Add your own option'))), summary(r)));
+      C.groups().forEach((grp) => { const items = r.items.filter((i) => i.group === grp.id); if (items.length) view.appendChild(section(grp, items, r)); });
+      view.appendChild(h('div.btn-row', h('button.btn.ghost.sm', { type: 'button', on: { click: addCustomOption } }, '＋ Add your own option'), h('a.btn.ghost.sm', { href: '#/scenarios' }, 'Compare scenarios →')));
     },
   };
 })();

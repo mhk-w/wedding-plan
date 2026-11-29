@@ -147,7 +147,7 @@
 
     for (const cat of C.categories()) {
       const key = 'cat:' + cat.id;
-      if (!C.isActive(cat, sel)) { items.push({ cat, lines: [], amount: 0, low: 0, high: 0, payer: sel['payer:' + cat.id] || cat.payer || 'couple', group: cat.group, inactive: true }); continue; }
+      if (!C.isActive(cat, sel)) { items.push({ cat, lines: [], amount: 0, low: 0, high: 0, payer: sel['payer:' + cat.id] || cat.payer || 'couple', group: cat.group, inactive: true, wouldBe: 0 }); continue; }
       const ids = cat.type === 'multi' ? sel[key] || [] : sel[key] ? [sel[key]] : [];
       const payer = sel['payer:' + cat.id] || cat.payer || 'couple';
       const lines = [];
@@ -161,7 +161,11 @@
       let amount = U.sum(lines, (l) => l.amount), low = U.sum(lines, (l) => l.low), high = U.sum(lines, (l) => l.high);
       let usedBooked = false;
       if (booked[cat.id] && booked[cat.id] > 0) { amount = low = high = booked[cat.id]; usedBooked = true; }
-      items.push({ cat, lines, amount, low, high, payer, group: cat.group, usedBooked });
+      // "ignore this row": keep what it would cost for display, but leave it out of every total
+      const skipped = !!sel['skip:' + cat.id];
+      const wouldBe = amount;
+      if (skipped) amount = low = high = 0;
+      items.push({ cat, lines, amount, low, high, payer, group: cat.group, usedBooked, skipped, wouldBe });
     }
 
     const subtotal = U.sum(items, (i) => i.amount);

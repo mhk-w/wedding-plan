@@ -90,6 +90,11 @@
     return h('span.money.nowrap', parts);
   };
   U.moneyText = (n) => U.krw(n) + (U.showUSD() ? ' (' + U.usd(n) + ')' : '');
+  /** KRW on top, USD underneath (when USD display is on) */
+  U.money2 = function money2(n, opts = {}) {
+    const h = U.h;
+    return h('span.money2', { class: opts.cls || null }, h('span.m-krw', U.krw(n)), U.showUSD() && !opts.noUSD ? h('span.m-usd', U.usd(n)) : null);
+  };
 
   /* ---------- dates ---------- */
   U.parseDate = (s) => { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); if (!y) return null; return new Date(y, (m || 1) - 1, d || 1); };

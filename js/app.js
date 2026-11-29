@@ -2,7 +2,7 @@
 (function () {
   const WP = (window.WP = window.WP || {});
   const U = WP.util, UI = WP.ui, h = U.h;
-  WP.VERSION = '2026.11.29-4'; // bump together with the ?v= tags in index.html on every deploy
+  WP.VERSION = '2026.11.29-5'; // bump together with the ?v= tags in index.html on every deploy
 
   const NAV = [
     { section: '', items: [['overview', '🏠', 'Overview', '한눈에']] },
