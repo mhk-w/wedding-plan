@@ -17,7 +17,7 @@
   const SCHEMA = 1;
 
   const COLLECTIONS = ['guests', 'vendors', 'tasks', 'trips', 'payments', 'dayof', 'roles', 'notes', 'scenarios', 'customOptions',
-    'checklist', 'traditions', 'meetups', 'hmDest', 'hmItin', 'hmBook', 'accounts', 'authPending'];
+    'checklist', 'traditions', 'meetups', 'hmDest', 'hmItin', 'hmBook', 'hmPlaces', 'accounts', 'authPending'];
   const KV = ['settings', 'selection', 'overrides', 'venueqa', 'prep'];
 
   const listeners = new Set();
@@ -47,8 +47,13 @@
     if (!seed) return s;
     COLLECTIONS.forEach((c) => {
       if (!seed[c]) return;
-      const have = new Set(s[c].map((r) => r.id));
-      seed[c].forEach((r) => { if (!have.has(r.id)) s[c].push(Object.assign({ updatedAt: 0 }, r)); });
+      // add new template rows; refresh template rows nobody has edited yet (updatedAt 0) to the latest version
+      const idx = new Map(s[c].map((r, i) => [r.id, i]));
+      seed[c].forEach((r) => {
+        const fresh = Object.assign({ updatedAt: 0 }, r);
+        if (!idx.has(r.id)) s[c].push(fresh);
+        else { const cur = s[c][idx.get(r.id)]; if (!cur.deleted && !(cur.updatedAt > 0)) s[c][idx.get(r.id)] = fresh; }
+      });
     });
     KV.forEach((k) => {
       if (!seed[k]) return;
@@ -94,7 +99,7 @@
   function summarize(a, b, me) {
     const by = new Set();
     const parts = [];
-    const nouns = { guests: 'guest', vendors: 'vendor', tasks: 'task', trips: 'trip', payments: 'payment', dayof: 'schedule item', roles: 'role', notes: 'note', scenarios: 'scenario', customOptions: 'custom option', checklist: 'checklist item', traditions: 'tradition', meetups: 'meetup', hmDest: 'destination', hmItin: 'itinerary day', hmBook: 'booking' };
+    const nouns = { guests: 'guest', vendors: 'vendor', tasks: 'task', trips: 'trip', payments: 'payment', dayof: 'schedule item', roles: 'role', notes: 'note', scenarios: 'scenario', customOptions: 'custom option', checklist: 'checklist item', traditions: 'tradition', meetups: 'meetup', hmDest: 'destination', hmItin: 'itinerary day', hmBook: 'booking', hmPlaces: 'place' };
     COLLECTIONS.forEach((c) => {
       const old = new Map(a[c].map((r) => [r.id, r.updatedAt || 0]));
       let n = 0;

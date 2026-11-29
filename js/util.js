@@ -63,6 +63,10 @@
 
   /* ---------- money ---------- */
   U.fx = () => (WP.store ? U.num(WP.store.setting('fx'), 1400) : 1400);
+  /** KRW per unit of a currency (settings: fx = USD, fxEUR, fxCHF) */
+  U.rate = (cur) => ({ KRW: 1, USD: U.fx(), EUR: WP.store ? U.num(WP.store.setting('fxEUR'), 1550) : 1550, CHF: WP.store ? U.num(WP.store.setting('fxCHF'), 1660) : 1660 }[cur || 'KRW'] || 1);
+  U.toKRW = (amount, cur) => U.num(amount) * U.rate(cur);
+  U.fmtCur = (amount, cur) => { const n = U.num(amount); if (!cur || cur === 'KRW') return U.krw(n); const sym = { USD: '$', EUR: '€', CHF: 'CHF ' }[cur] || ''; return sym + Math.round(n).toLocaleString('en-US'); };
   U.krwStyle = () => (WP.store ? WP.store.setting('krwStyle') || 'man' : 'man');
   U.showUSD = () => (WP.store ? WP.store.setting('showUSD') !== false : true);
 

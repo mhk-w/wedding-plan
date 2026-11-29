@@ -21,6 +21,14 @@
     'snu-rev4': { short: 'review', label: 'Naver review: SNU access and banquet', url: 'https://m.blog.naver.com/snow-family/224496376817', date: '2026-11-28' },
     'snu-rev5': { short: 'review', label: 'Naver review: SNU consultation', url: 'https://m.blog.naver.com/sisi_0314/224475397100', date: '2026-11-13' },
 
+    'snu-2811': { short: 'SNU notice', label: 'SNU notice: only the couple should call on booking day', url: 'https://www.snuwedding.co.kr/snu_board/views/2811', date: '2026-04-11' },
+    'snu-gallery': { short: 'SNU photos', label: 'SNU wedding hall photo gallery', url: 'https://www.snuwedding.co.kr/snu/pnb_01?cate_no=8', date: '2026-11-29' },
+    'snu-flowers': { short: 'venue blog', label: 'SNU wedding hall blog: basic vs full-hall flowers', url: 'https://m.blog.naver.com/snuweddinghall/223243329696', date: '2023-10-22' },
+    'snu-call': { short: 'review', label: 'Naver review: booking call, deposit text, emailed contract', url: 'https://m.blog.naver.com/the_lord_of_the_ring/224398863360', date: '2026-09-02' },
+    'snu-call2': { short: 'review', label: 'Naver review: what they ask on the booking call', url: 'https://m.blog.naver.com/parkjulie969/224321953941', date: '2026' },
+    'snu-call3': { short: 'review', label: 'Naver review: 115 calls, Saturday 13:00 gone by 10:25', url: 'https://m.blog.naver.com/euntolog/224389062021', date: '2026' },
+    'snu-weeks': { short: 'review', label: 'Naver review: checklist, guest count and wedding-week steps', url: 'https://m.blog.naver.com/weddiary-/224174365864', date: '2026-02' },
+    'snu-tasting': { short: 'review', label: 'Naver review: tasting 2–3 months before', url: 'https://m.blog.naver.com/atelierofsue/224455940679', date: '2026' },
     'sr-2027': { short: 'SaRang 2027', label: 'SaRang Church notice: weddings Jan–Apr 2027 (eligibility, slots, prices)', url: 'https://www.sarang.org/info/notice.asp?no=10764', date: '2026-08-30' },
     'sr-img': { short: 'price sheet', label: 'SaRang Church wedding price sheet (image)', url: 'https://data.godpia.com/webfile/gongji/images/2026/wedding_20260825w2.jpg', date: '2026-08-30' },
     'sr-2026': { short: 'SaRang 2026', label: 'SaRang Church notice: weddings May–Aug 2026', url: 'https://www.sarang.org/info/notice.asp?no=10663', date: '2026-01-04' },
@@ -147,11 +155,15 @@
         { id: 'generic-meal', venue: 'other', dfltFor: 'generic', en: 'Seoul hall meal (median)', unit: 'perGuest', low: 65000, typ: 80000, high: 90000, conf: 'high', src: ['kca-hall'], note: 'KCA Seoul median, Sept 2026. Gangnam passed 90,000 in Dec 2025.' },
       ] },
     { id: 'flowers', group: 'ceremony', en: 'Flower upgrades', ko: '꽃장식 추가', type: 'multi', payer: 'half', venueCost: true, dflt: [],
+      imgs: [
+        { venue: 'snu', url: 'https://mblogthumb-phinf.pstatic.net/MjAyMzEwMjJfOTYg/MDAxNjk3OTQ5NjU1MDc4.y74j1LJe8JNm4RKBzaAtsbqRT61MeYxWCjq_Fx4PXQQg.2fqWgUZSYnFdYSNaIt8dPoqojeRn7PvYMFUMn2Dtds4g.JPEG.snuweddinghall/%EC%9B%A8%EB%94%A9%ED%99%80_%EA%B8%B0%EB%B3%B8.jpg?type=w800', caption: 'SNU basic flowers (included)', src: ['snu-flowers'] },
+        { venue: 'snu', url: 'https://mblogthumb-phinf.pstatic.net/MjAyMzEwMjJfMjQg/MDAxNjk3OTM4NTA2NzYz.ffgO3te-EdbkpbPB75LKlLHxgMsjEwGA_5h9VbzBWJMg.d2xeUgx__eMSRWnQii_g2hrbvnFYLLRBAubnDNZ9LZ4g.JPEG.snuweddinghall/KakaoTalk_20231014_152517889.jpg?type=w800', caption: 'SNU full-hall live-flower upgrade', src: ['snu-flowers'] },
+      ],
       desc: 'Basic live flowers are included at SNU (outside florists are not allowed there). SaRang’s flowers are already in its church total.',
       options: [
         { id: 'snu-fl-stage', venue: 'snu', en: 'Extra flowers · stage', low: 120 * M, typ: 120 * M, high: 120 * M, conf: 'high', src: ['snu-cost'], note: 'Flowers are wrapped for guests afterwards.' },
         { id: 'snu-fl-entr', venue: 'snu', en: 'Extra flowers · aisle entrance', low: 150 * M, typ: 150 * M, high: 150 * M, conf: 'high', src: ['snu-cost'] },
-        { id: 'snu-fl-aisle', venue: 'snu', en: 'Extra flowers · full aisle', low: 380 * M, typ: 380 * M, high: 380 * M, conf: 'high', src: ['snu-cost'] },
+        { id: 'snu-fl-aisle', venue: 'snu', en: 'Extra flowers · full aisle', low: 380 * M, typ: 380 * M, high: 380 * M, conf: 'high', src: ['snu-cost', 'snu-flowers'], img: 'https://mblogthumb-phinf.pstatic.net/MjAyMzEwMjJfMjQg/MDAxNjk3OTM4NTA2NzYz.ffgO3te-EdbkpbPB75LKlLHxgMsjEwGA_5h9VbzBWJMg.d2xeUgx__eMSRWnQii_g2hrbvnFYLLRBAubnDNZ9LZ4g.JPEG.snuweddinghall/KakaoTalk_20231014_152517889.jpg?type=w800', note: 'Pictured: full-hall live flowers (venue blog, 2023). Staff show photos of the other upgrades at the visit.' },
         { id: 'snu-fl-room-a', venue: 'snu', en: 'Bride’s room upgrade A', low: 50 * M, typ: 50 * M, high: 50 * M, conf: 'high', src: ['snu-cost'] },
         { id: 'snu-fl-room-b', venue: 'snu', en: 'Bride’s room upgrade B', low: 90 * M, typ: 90 * M, high: 90 * M, conf: 'high', src: ['snu-cost'], note: 'One blog says upgrades are free when both of you are alumni (unverified).' },
         { id: 'generic-flowers', venue: 'other', en: 'Hall flower decoration (estimate)', low: 100 * M, typ: 200 * M, high: 400 * M, conf: 'low', note: 'Not researched: get a quote.' },
@@ -394,7 +406,7 @@
         { level: 'warn', title: 'Nov 2027 Saturdays before 17:00 are gone', short: 'Dec opens Dec 1', text: 'Dates open by phone one year ahead on the 1st at 10:00 KST. Left on Nov 29: Saturday 18:30 (17:00 on Nov 20) and Sundays from 15:00 (11:00 on Nov 28). December 2027 opens Dec 1, 10:00 KST = Mon Nov 30, 5 pm PT.', src: ['snu-cal', 'snu-res', 'snu-rev2'] },
       ],
       facts: [
-        ['Booking', 'Phone, 1 year ahead · 1st of month 10:00 KST', ['snu-res']],
+        ['Booking', 'Phone, 1st of month 10:00 KST · couple calls · deposit within minutes', ['snu-res', 'snu-2811']],
         ['Hall', '160 seats · buffet on the floor below', ['snu-cost']],
         ['Slots', 'Sat & Sun 11 · 13 · 15 · 17 · 18:30', ['snu-slots']],
         ['Package', '470만 (incl. basic flowers, piano trio, 원판 album)', ['snu-cost', 'snu-2027']],
@@ -406,6 +418,24 @@
       ],
       pros: ['Bright white hall with stepped seating: every guest sees the ceremony.', 'Free underground parking, the best among SNU’s halls.', 'Transparent official price list; piano trio included.', 'Food well reviewed (장어덮밥, cube steak, 딱새우회).'],
       cons: ['Restricted to SNU affiliates; prime Saturday slots for Nov 2027 are gone.', 'Hard to reach without a car (hill, no shuttle).', '2-hour banquet with buffet lines can feel rushed.', 'Some find the hall “cold white”; aisle has steps; building is ageing.', '250-guest minimum means paying for empty seats with a smaller list.'],
+      photos: [
+        { url: 'https://www.snuwedding.co.kr/image/main/gallery01.jpg', caption: 'Hall and aisle flowers' },
+        { url: 'https://www.snuwedding.co.kr/_data/file/bbsData/98ba1ed7cb1faf61e52820fbb61c05c7.jpg', caption: 'Banquet hall (B1)' },
+        { url: 'https://k.kakaocdn.net/dn/0jNgK/btsQ6RDWOIp/aNn6PV9EOGNQXGc34I3rWk/img_xl.jpg', caption: 'Bride’s room (renewed Oct 2025)' },
+        { url: 'https://www.snuwedding.co.kr/_data/file/bbsData/76cfc87ae56fa873e1faa7e0bd2ae2f7.jpg', caption: '폐백실' },
+      ],
+      apply: [
+        { id: 'docs', t: 'Prepare eligibility proof, money and date choices', when: 'before the 1st', d: '졸업증명서 (or diploma copy) or 재학증명서 (or student ID copy) as a PDF, 200만 ready to transfer, and a ranked list of dates and times.', src: ['snu-cost'] },
+        { id: 'visit', t: 'Book a consultation visit (before or after booking)', when: 'optional', d: 'Phone 02-878-0465 or the Kakao channel. Visits run on wedding days (~1 h: prices, then a tour with that day’s flowers). Staff show photos of each flower upgrade.', src: ['snu-res', 'snu-call'] },
+        { id: 'call', t: 'Call at 10:00 KST on the 1st, one year ahead', when: 'Dec 2027 → Mon Nov 30, 5 pm PT', d: 'Only the bride or groom should call (venue notice). Expect 15–300 attempts; they ask both names, phones, whether you consulted, and your ranked slots.', src: ['snu-2811', 'snu-call2', 'snu-call3'] },
+        { id: 'deposit', t: 'Transfer the 200만 deposit immediately', when: 'within minutes', d: 'The account arrives by text ~2 min after the call; contracts go in order of deposit and unpaid holds are cancelled. Then fill in the web form on the reservation page.', src: ['snu-cost', 'snu-call'] },
+        { id: 'contract', t: 'Sign and return the contract by email', when: 'same day', d: 'Contract and terms arrive by email around noon; return them signed with the graduation certificate.', src: ['snu-call'] },
+        { id: 'tasting', t: 'Menu tasting (up to 4 people free)', when: '2–3 months before', d: 'Book by phone; held 30 minutes before that day’s first ceremony.', src: ['snu-cost', 'snu-tasting'] },
+        { id: 'count', t: 'Final guest count', when: '≥10 days before', d: 'No changes, even reductions, within 10 days; additions in tens; you pay the contracted count.', src: ['snu-terms', 'snu-weeks'] },
+        { id: 'options', t: 'Decide flowers, extras and parents’ makeup', when: '2 weeks before', d: 'Upgrades: stage 120만, aisle entrance 150만, full aisle 380만, bride’s room A 50만 / B 90만. Outside florists are not allowed. Parents’ makeup through the partner salon, booked 2 months ahead.', src: ['snu-cost'] },
+        { id: 'week', t: 'Send music, video, meal-ticket sample and MC script', when: 'wedding week (by Wed)', d: 'Up to 4 songs can change. You print meal tickets yourselves. Bring six 5×7 photos for the photo table.', src: ['snu-weeks', 'snu-cost'] },
+        { id: 'day', t: 'Wedding day', when: 'D-day', d: 'For 13:00: bride’s room 11:15, family photos 12:00 (required for 11–17시), banquet 12:30–14:30, settle the bill 14:30–15:00. 원판 albums arrive ~3 months later.', src: ['snu-slots'] },
+      ],
       links: [{ label: 'Price guide', url: 'https://www.snuwedding.co.kr/snu/guide_cost' }, { label: 'Availability calendar', url: 'https://www.snuwedding.co.kr/snu/reservation?&year=2027&month=11' }, { label: 'Location', url: 'https://www.snuwedding.co.kr/snu/snu_location' }, { label: 'Kakao channel', url: 'https://pf.kakao.com/_NpvmK' }],
     },
     {
@@ -537,7 +567,7 @@
   ];
 
   const alerts = [
-    { level: 'warn', icon: '📞', title: 'SNU Dec 2027 dates open Dec 1, 10:00 KST', short: '(Mon Nov 30, 5 pm PT) · 02-878-0465', text: 'Booked by phone, first come. For November 2027 only Saturday 18:30 (17:00 on Nov 20) and Sunday slots were left on Nov 29.', until: '2026-12-01', src: ['snu-res', 'snu-cal'] },
+    { level: 'warn', icon: '📞', title: 'SNU Dec 2027 dates open Dec 1, 10:00 KST', short: '(Mon Nov 30, 5 pm PT) · 02-878-0465 · you call, not parents', text: 'Only the bride or groom should call (venue notice). Transfer the 200만 deposit as soon as the account arrives by text; slots go in order of deposit. Nov 2027 still had Sat 18:30 (17:00 on Nov 20) and Sunday slots on Nov 29.', until: '2026-12-01', src: ['snu-2811', 'snu-res', 'snu-cal'] },
     { level: 'warn', icon: '🎓', title: 'SNU needs an SNU affiliation', short: '(alumni, staff, donors, or their children)', text: 'Alumni or current students and their children, faculty and staff, and SNU foundation donors and their children. A certificate is required.', src: ['snu-cost'] },
     { level: 'info', icon: '⛪', title: 'SaRang: members only, lottery ~May 2027', short: '', text: 'One of you or a parent registered for 6+ months, and one of you baptized. Sep–Dec applications are expected in early May 2027, then an order lottery.', until: '2027-05-31', src: ['sr-2027'] },
     { level: 'info', icon: '📸', title: 'iPhone snap price lock until Dec 31', short: '(33만 → 35만 in 2027)', text: '에하스냅 keeps 33만 for contracts signed by 31 Dec 2026.', until: '2026-12-31', src: ['heuer'] },
@@ -564,7 +594,7 @@
     const tasks = [
       // dated (calendar-driven)
       T('t-snu-elig', 'SNU: confirm eligibility and get the 졸업/재학증명서 (or a parent’s affiliation)', '2026-11-30', 'venue'),
-      T('t-snu-slot', 'SNU: decide on a remaining Nov 2027 slot (Sat 18:30 / Sundays) or call for Dec 2027 at 10:00 KST on Dec 1 (Nov 30, 5 pm PT)', '2026-11-30', 'venue', 'parents', 'Phone 02-878-0465. A slot is confirmed only once the 200만 deposit is paid.'),
+      T('t-snu-slot', 'SNU: decide on a remaining Nov 2027 slot (Sat 18:30 / Sundays) or call for Dec 2027 at 10:00 KST on Dec 1 (Nov 30, 5 pm PT)', '2026-11-30', 'venue', 'both', 'Phone 02-878-0465. The couple should call (not parents). Have 200만 ready to transfer the moment the account arrives by text; slots go in order of deposit.'),
       T('t-sr-elig', 'SaRang: check eligibility (6+ months registered: you or a parent; one of you baptized)', '2026-12-06', 'venue'),
       T('t-sr-reg', 'SaRang: if relying on your own membership, register at the 새가족등록처 now', '2026-12-13', 'venue'),
       T('t-sr-apply', 'SaRang: apply in the Sep–Dec 2027 window (expected early May) and attend the lottery', '2027-05-02', 'venue', 'parents', '결혼예배신청서 to ciel0822@sarang.org or at the B1 desk after Sunday services. A proxy can draw the lottery number.'),
@@ -715,7 +745,7 @@
       settings: {
         groomName: 'Groom', brideName: 'Bride', weddingDate: WEDDING, weddingTime: '17:00',
         groomCity: 'San Francisco Bay Area', brideCity: 'Chicago',
-        fx: 1335, fxDate: '2026-11-27', krwStyle: 'man', showUSD: true,
+        fx: 1335, fxEUR: 1463, fxCHF: 1597, fxDate: '2026-11-27', krwStyle: 'man', showUSD: true,
       },
     };
   }

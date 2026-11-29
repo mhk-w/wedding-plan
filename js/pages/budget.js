@@ -42,6 +42,7 @@
           h('label.inline.small', UI.toggle(!item.skipped, (v) => set('skip:' + catId, v ? undefined : true), 'Include in budget'), item.skipped ? 'Ignored in totals' : 'Included in totals')),
         item.inactive ? h('div', { style: { marginTop: '10px' } }, UI.callout('📦', cat.inactiveText || 'Covered by your package.', 'info')) : null,
         cat.desc ? h('p.small.ink2', cat.desc) : null,
+        (cat.imgs || []).filter((x) => !x.venue || x.venue === C.venueIdOf(sel)).length ? h('div.cat-photos', cat.imgs.filter((x) => !x.venue || x.venue === C.venueIdOf(sel)).map((x) => h('figure', h('a', { href: x.url, target: '_blank', rel: 'noopener' }, h('img', { src: x.url, alt: x.caption, loading: 'lazy', referrerpolicy: 'no-referrer', on: { error: (e) => e.target.closest('figure').remove() } })), h('figcaption', x.caption, x.src ? [' ', UI.src(x.src)] : null)))) : null,
         h('h3', cat.type === 'multi' ? 'Options · pick any' : 'Options · pick one'),
         h('div.opts', avail.map((o) => {
           const on = chosen.has(o.id);
@@ -119,11 +120,14 @@
   WP.updateFx = async function (btn) {
     if (btn) btn.disabled = true;
     try {
-      const j = await (await fetch('https://api.frankfurter.dev/v1/latest?from=USD&to=KRW', { cache: 'no-store' })).json();
-      if (!j.rates || !j.rates.KRW) throw new Error('no rate');
-      S().setKV('settings', 'fx', Math.round(j.rates.KRW), { silent: true });
+      const j = await (await fetch('https://api.frankfurter.dev/v1/latest?from=KRW&to=USD,EUR,CHF', { cache: 'no-store' })).json();
+      if (!j.rates || !j.rates.USD) throw new Error('no rate');
+      const inv = (x) => Math.round(1 / x);
+      S().setKV('settings', 'fx', inv(j.rates.USD), { silent: true });
+      S().setKV('settings', 'fxEUR', inv(j.rates.EUR), { silent: true });
+      S().setKV('settings', 'fxCHF', inv(j.rates.CHF), { silent: true });
       S().setKV('settings', 'fxDate', j.date, { silent: true });
-      UI.toast(`$1 = ${Math.round(j.rates.KRW).toLocaleString()}원 (${j.date})`);
+      UI.toast(`$1 = ${inv(j.rates.USD).toLocaleString()}원 · €1 = ${inv(j.rates.EUR).toLocaleString()}원 · CHF 1 = ${inv(j.rates.CHF).toLocaleString()}원 (${j.date})`);
     } catch (e) { UI.toast('Could not fetch the rate', { err: true }); }
     finally { if (btn) btn.disabled = false; }
   };
@@ -151,8 +155,7 @@
         U.money2(r.total, { cls: 'big left' }),
         h('div.tiny.muted', `range ${U.krw(r.low)}–${U.krw(r.high)}` + (r.contingency ? ` · incl. ${r.sel.contingencyPct}% buffer` : '')),
         segbar(r),
-        UI.legend(C.groups().filter((x) => r.byGroup[x.id] > 0).map((x) => ({ label: x.en, color: groupColor(x.id) }))),
-        g.shortfall > 0 ? UI.callout('⚠️', `Paying for ${g.shortfall} empty seats (venue minimum ${g.minGuests})`, 'warn') : null),
+        UI.legend(C.groups().filter((x) => r.byGroup[x.id] > 0).map((x) => ({ label: x.en, color: groupColor(x.id) })))),
       h('div.card',
         h('div.card-label', 'After 축의금'),
         U.money2(r.net, { cls: 'big left' }),

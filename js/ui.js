@@ -149,6 +149,8 @@
     s = String(s).trim().replace(/\s|원|₩/g, '');
     if (s === '') return null;
     if (/^\$/.test(s)) return Math.round(U.num(s.slice(1)) * U.fx());
+    if (/^€|eur$/i.test(s)) return Math.round(U.num(s.replace(/€|eur/ig, '')) * U.rate('EUR'));
+    if (/^chf|chf$/i.test(s)) return Math.round(U.num(s.replace(/chf/ig, '')) * U.rate('CHF'));
     let total = 0, m, matched = false;
     const re = /([\d.,]+)(억|천만|만|천)?/g;
     while ((m = re.exec(s))) { if (!m[1]) continue; matched = true; total += parseFloat(m[1].replace(/,/g, '')) * ({ '억': 1e8, '천만': 1e7, '만': 1e4, '천': 1e3 }[m[2]] || 1); }
@@ -156,7 +158,7 @@
   };
   UI.moneyInput = function (value, onChange, attrs = {}) {
     const fmt = (v) => (v == null || v === '' ? '' : Math.round(U.num(v)).toLocaleString('en-US'));
-    const i = h('input', Object.assign({ type: 'text', inputmode: 'decimal', value: fmt(value), placeholder: '', title: 'Type 150만, 1.2억, 1500000 or $1200' }, attrs));
+    const i = h('input', Object.assign({ type: 'text', inputmode: 'decimal', value: fmt(value), placeholder: '', title: 'Type 150만, 1.2억, 1500000, $1200, €850 or CHF 120' }, attrs));
     i.addEventListener('change', () => { const v = U.parseKRW(i.value); i.value = fmt(v); onChange(v); });
     return i;
   };
