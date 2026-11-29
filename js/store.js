@@ -16,8 +16,9 @@
   const LS_SYNC = 'wp.sync.v1';
   const SCHEMA = 1;
 
-  const COLLECTIONS = ['guests', 'vendors', 'tasks', 'trips', 'payments', 'dayof', 'roles', 'notes', 'scenarios', 'customOptions'];
-  const KV = ['settings', 'selection', 'overrides', 'venueqa'];
+  const COLLECTIONS = ['guests', 'vendors', 'tasks', 'trips', 'payments', 'dayof', 'roles', 'notes', 'scenarios', 'customOptions',
+    'checklist', 'traditions', 'meetups', 'hmDest', 'hmItin', 'hmBook', 'accounts', 'authPending'];
+  const KV = ['settings', 'selection', 'overrides', 'venueqa', 'prep'];
 
   const listeners = new Set();
   let state = null;
@@ -89,6 +90,23 @@
     return JSON.stringify(n);
   }
 
+  /** what someone else changed between two states: {by: ['bride'], parts: ['2 guests', '1 task']} */
+  function summarize(a, b, me) {
+    const by = new Set();
+    const parts = [];
+    const nouns = { guests: 'guest', vendors: 'vendor', tasks: 'task', trips: 'trip', payments: 'payment', dayof: 'schedule item', roles: 'role', notes: 'note', scenarios: 'scenario', customOptions: 'custom option', checklist: 'checklist item', traditions: 'tradition', meetups: 'meetup', hmDest: 'destination', hmItin: 'itinerary day', hmBook: 'booking' };
+    COLLECTIONS.forEach((c) => {
+      const old = new Map(a[c].map((r) => [r.id, r.updatedAt || 0]));
+      let n = 0;
+      b[c].forEach((r) => { if ((r.updatedAt || 0) > (old.get(r.id) || 0) && r.updatedBy !== me) { n++; if (r.updatedBy) by.add(r.updatedBy); } });
+      if (n) parts.push(n + ' ' + nouns[c] + (n > 1 ? 's' : ''));
+    });
+    let k = 0;
+    KV.forEach((m) => Object.keys(b[m].t).forEach((key) => { if ((b[m].t[key] || 0) > (a[m].t[key] || 0) && b[m].b[key] !== me) { k++; if (b[m].b[key]) by.add(b[m].b[key]); } }));
+    if (k) parts.push(k + (k > 1 ? ' settings/choices' : ' setting'));
+    return { by: Array.from(by), parts };
+  }
+
   /* ---------------- device prefs ---------------- */
   const DEFAULT_PREFS = {
     theme: 'auto', scale: 1, density: 'normal', width: 'normal', sidebar: 'open',
@@ -110,11 +128,16 @@
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit(kind) { listeners.forEach((fn) => { try { fn(kind); } catch (e) { console.error(e); } }); },
 
-    who() { return prefs.me || 'groom'; },
+    who() { return prefs.me || 'guest'; },
+    side() { return prefs.side || (prefs.me === 'groom' || prefs.me === 'bride' ? prefs.me : 'family'); },
+    isAdmin() { return prefs.role === 'admin'; },
     whoLabel(w) {
       const s = state.settings.v;
       if (w === 'groom') return s.groomName || 'Groom';
       if (w === 'bride') return s.brideName || 'Bride';
+      const acc = (state.accounts || []).find((a) => !a.deleted && a.username === w);
+      if (acc) return acc.name || acc.username;
+      if (w === prefs.me && prefs.name) return prefs.name;
       return w || '—';
     },
 
@@ -177,10 +200,11 @@
     replaceAll(newState) { state = applySeed(normalize(newState)); this.changed('all'); },
     mergeIn(other) {
       const before = stableString(state);
+      const prev = state;
       state = applySeed(merge(state, other));
       const changed = stableString(state) !== before;
       this.persist();
-      if (changed) this.emit('remote');
+      if (changed) { this.lastRemote = summarize(prev, state, this.who()); this.emit('remote'); }
       return changed;
     },
     exportJSON() { return JSON.stringify(Object.assign({ exportedAt: new Date().toISOString() }, state), null, 1); },
@@ -221,7 +245,10 @@
 
   /* ================= GitHub sync ================= */
   const DEFAULT_SYNC = { owner: 'mhk-w', repo: 'wedding-plan-data', branch: 'main', path: 'plan.json', token: '', auto: true };
+  const SS_TOKEN = 'wp.sync.token';
   let syncCfg = Object.assign({}, DEFAULT_SYNC, U.lsGet(LS_SYNC, {}));
+  if (!syncCfg.token) { try { syncCfg.token = sessionStorage.getItem(SS_TOKEN) || ''; } catch (e) { /* ignore */ } }
+  let etag = null;
   let remoteSha = U.lsGet('wp.sync.sha', null);
 
   const sync = (WP.sync = {
@@ -231,7 +258,19 @@
     dirty: false,
 
     cfg() { return syncCfg; },
-    setCfg(c) { syncCfg = Object.assign({}, syncCfg, c); U.lsSet(LS_SYNC, syncCfg); this.status = this.enabled() ? 'idle' : 'off'; store.emit('sync'); },
+    /** “remember me” off = the key lives only in this tab (sessionStorage), never in localStorage */
+    setCfg(c) {
+      syncCfg = Object.assign({}, syncCfg, c);
+      const saved = Object.assign({}, syncCfg);
+      try {
+        if (syncCfg.remember === false) { sessionStorage.setItem(SS_TOKEN, syncCfg.token || ''); saved.token = ''; }
+        else sessionStorage.removeItem(SS_TOKEN);
+      } catch (e) { /* ignore */ }
+      U.lsSet(LS_SYNC, saved);
+      etag = null;
+      this.status = this.enabled() ? 'idle' : 'off';
+      store.emit('sync');
+    },
     enabled() { return !!(syncCfg.token && syncCfg.owner && syncCfg.repo && syncCfg.path); },
     set(status, message) { this.status = status; this.message = message || ''; store.emit('sync'); },
 
@@ -258,6 +297,30 @@
       let data = null;
       try { data = JSON.parse(text); } catch (e) { throw new Error('Remote plan.json is not valid JSON'); }
       return { data, sha: j.sha };
+    },
+
+    /** cheap check for partner changes: conditional GET; a 304 costs nothing against GitHub's rate limit */
+    async poll() {
+      if (!this.enabled() || this.busy || this.dirty) return false;
+      try {
+        const h = this.headers();
+        if (etag) h['If-None-Match'] = etag;
+        const res = await fetch(this.url() + '?ref=' + encodeURIComponent(syncCfg.branch), { headers: h, cache: 'no-store' });
+        if (res.status === 304) { this.lastSync = Date.now(); if (this.status !== 'idle') this.set('idle', 'Up to date'); return false; }
+        if (!res.ok) { if (res.status === 404) return false; throw new Error(await errText(res)); }
+        if (this.busy || this.dirty) return false;
+        const j = await res.json();
+        etag = res.headers.get('ETag') || null;
+        const data = j.content && j.encoding === 'base64' ? JSON.parse(U.b64decode(j.content)) : (await this.fetchRemote()).data;
+        const changed = data ? store.mergeIn(data) : false;
+        remoteSha = j.sha; U.lsSet('wp.sync.sha', remoteSha);
+        this.lastSync = Date.now(); U.lsSet('wp.sync.last', this.lastSync);
+        this.set('idle', changed ? 'Pulled changes' : 'Up to date');
+        return changed;
+      } catch (e) {
+        this.set('error', e.message);
+        return false;
+      }
     },
 
     async pull(opts = {}) {
@@ -323,7 +386,7 @@
       if (this.status !== 'busy') this.set('dirty', 'Unsaved changes');
       if (syncCfg.auto) this.schedulePush();
     },
-    schedulePush: U.debounce(function () { WP.sync.push(); }, 4000),
+    schedulePush: U.debounce(function () { WP.sync.push(); }, 2500),
 
     /** sign-in check: who owns the token, and can it write the data repo? */
     async verify() {

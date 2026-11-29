@@ -390,19 +390,19 @@
     {
       id: 'snu', short: 'SNU', name: 'SNU Research Park Wedding Hall', ko: '서울대학교 연구공원 웨딩홀',
       alerts: [
-        { level: 'warn', title: 'Eligibility.', text: 'Only SNU alumni or current students and their children, faculty and staff, and SNU foundation donors and their children may book. A graduation or enrollment certificate is required.', src: ['snu-cost'] },
-        { level: 'warn', title: 'November 2027 is already filling.', text: 'Dates open by phone exactly one year ahead, on the 1st at 10:00 KST (Nov 2027 opened 2 Nov 2026). On 29 Nov every Saturday slot before 17:00 was taken; left were Saturday 18:30 (also 17:00 on Nov 20) and Sundays from 15:00 (plus 11:00 on Nov 28). December 2027 opens 1 Dec 2026 at 10:00 KST, which is Mon 30 Nov, 5:00 pm Pacific.', src: ['snu-cal', 'snu-res', 'snu-rev2'] },
+        { level: 'warn', title: 'SNU affiliates only', short: 'and their children', text: 'Alumni or current students and their children, faculty and staff, and SNU foundation donors and their children. A graduation or enrollment certificate is required.', src: ['snu-cost'] },
+        { level: 'warn', title: 'Nov 2027 Saturdays before 17:00 are gone', short: 'Dec opens Dec 1', text: 'Dates open by phone one year ahead on the 1st at 10:00 KST. Left on Nov 29: Saturday 18:30 (17:00 on Nov 20) and Sundays from 15:00 (11:00 on Nov 28). December 2027 opens Dec 1, 10:00 KST = Mon Nov 30, 5 pm PT.', src: ['snu-cal', 'snu-res', 'snu-rev2'] },
       ],
       facts: [
-        ['Address', '관악구 관악로 1, 서울대 연구공원 본관 · 02-878-0465 · snuweddinghall@naver.com', ['snu-loc']],
-        ['Hall', 'One convention hall, 160 seats; buffet one floor below (분리예식). Ceremony uses the hall up to 30 min.', ['snu-cost', 'snu-terms']],
-        ['Slots', 'Sat & Sun 11:00, 13:00, 15:00, 17:00, 18:30. Family photos before the ceremony are required for 11–17시.', ['snu-slots']],
-        ['Package', '470만 from Sep 2027 (450만 now): sound/lighting, basic live flowers, piano trio, 원판 album ×3, 폐백실.', ['snu-cost', 'snu-2027']],
-        ['Meals', 'Buffet A 6.8만 / B 8.0만 / C 9.4만 per guest, unlimited drinks incl. alcohol; banquet 2 h.', ['snu-cost', 'snu-2027']],
-        ['Minimum', '250 guests (Sat 13:00: 300). Add in units of 10; final count locked 10 days before; venue prepares 10% extra.', ['snu-terms']],
-        ['Deposit', '200만. Full refund 150+ days out; then 15% (149–100 d), 25% (99–40), 40% (39–11), 60% (10–1), 90% on the day. One date change allowed 150+ days out.', ['snu-terms']],
-        ['In-house only', 'Flowers, 혼주 makeup, food, drinks and gifts. Outside snap and video are allowed.', ['snu-cost']],
-        ['Getting there', 'Underground parking, 2 h free (₩2,000 campus gate toll). No shuttle: 마을버스 관악02 from 낙성대역 exit 4.', ['snu-loc', 'snu-rev3']],
+        ['Booking', 'Phone, 1 year ahead · 1st of month 10:00 KST', ['snu-res']],
+        ['Hall', '160 seats · buffet on the floor below', ['snu-cost']],
+        ['Slots', 'Sat & Sun 11 · 13 · 15 · 17 · 18:30', ['snu-slots']],
+        ['Package', '470만 (incl. basic flowers, piano trio, 원판 album)', ['snu-cost', 'snu-2027']],
+        ['Meals', '6.8 / 8.0 / 9.4만 per guest, drinks incl.', ['snu-cost']],
+        ['Minimum', '250 guests (Sat 13:00: 300)', ['snu-terms']],
+        ['Deposit', '200만 · full refund 150+ days out', ['snu-terms']],
+        ['Getting there', 'Car (2 h free) · bus 관악02 from 낙성대역', ['snu-loc']],
+        ['Contact', '02-878-0465 · 관악로 1, 연구공원 본관', []],
       ],
       pros: ['Bright white hall with stepped seating: every guest sees the ceremony.', 'Free underground parking, the best among SNU’s halls.', 'Transparent official price list; piano trio included.', 'Food well reviewed (장어덮밥, cube steak, 딱새우회).'],
       cons: ['Restricted to SNU affiliates; prime Saturday slots for Nov 2027 are gone.', 'Hard to reach without a car (hill, no shuttle).', '2-hour banquet with buffet lines can feel rushed.', 'Some find the hall “cold white”; aisle has steps; building is ageing.', '250-guest minimum means paying for empty seats with a smaller list.'],
@@ -411,19 +411,18 @@
     {
       id: 'sarang', short: 'SaRang', name: 'SaRang Church · Covenant Chapel', ko: '사랑의교회 언약채플',
       alerts: [
-        { level: 'warn', title: 'Eligibility.', text: 'On the application date, one of you or one of your parents must have been a registered member for at least 6 months, and one of you must be baptized (baptism elsewhere counts; infant baptism needs confirmation). There is no non-member route.', src: ['sr-2027'] },
-        { level: 'info', title: 'Lottery about six months ahead.', text: 'The Sep–Dec notice has been posted in early May each year, with about two weeks to apply and a 순번추첨 (order lottery) about three weeks later. Expect early May 2027 for a November 2027 date. No Sep–Dec 2026 notice was found, so confirm the schedule with the office (02-3495-1006).', src: ['sr-2027', 'sr-2025'] },
-        { level: 'info', title: 'The 6-month clock (inferred).', text: 'If neither parent is already a member, registering yourselves now would likely reach 6 months only after an early-May 2027 deadline.', src: ['sr-new'] },
+        { level: 'warn', title: 'Members only', short: '6+ months + baptism', text: 'On the application date, one of you or a parent must have been a registered member for 6+ months, and one of you must be baptized (elsewhere counts; infant baptism needs confirmation). No non-member route.', src: ['sr-2027'] },
+        { level: 'info', title: 'Date by lottery', short: 'apply ~early May 2027', text: 'The Sep–Dec notice appears in early May, with about two weeks to apply and an order lottery about three weeks later. No Sep–Dec 2026 notice was found, so confirm with the office (02-3495-1006). If no parent is a member, registering now likely reaches 6 months only after the deadline (inferred).', src: ['sr-2027', 'sr-2025', 'sr-new'] },
       ],
       facts: [
-        ['Address', '서초구 반포대로 121, 미션센터(북) 2–3F · 02-3495-1006 · ciel0822@sarang.org', ['sr-bldg', 'sr-2027']],
-        ['Slots', 'Saturday 11:00, 13:00, 15:00, 17:00; Friday 17:00. No Sundays.', ['sr-2027']],
-        ['Church total', 'Saturday 155만: 대관 40만 (the deposit) + flowers 80만 + parking/ushers 25만 + accompanist 10만. Friday 345만 (flowers 270만). Unchanged from Sep 2025 to Apr 2027.', ['sr-2027', 'sr-img', 'sr-2026']],
-        ['Meals', '4만 per guest, VAT included. Room, menu and minimum are not published.', ['sr-img']],
-        ['폐백', 'Optional, 10만; food charged separately.', ['sr-img']],
-        ['Applying', 'In person after Sunday services at the B1 desk of 미션센터(북), or by emailing the 결혼예배신청서. Dates are picked in lottery order.', ['sr-2027']],
-        ['Parking', 'Church garage B6–B7, 245 spaces, plus nearby lots; 서초역 (Line 2) connects to B1.', ['sr-map']],
-        ['Not published', 'Seated capacity, officiant rules and honoraria, refund rules, vendor restrictions.', []],
+        ['Booking', 'Apply ~6 months ahead → order lottery', ['sr-2027']],
+        ['Slots', 'Sat 11 · 13 · 15 · 17 · Fri 17 (no Sundays)', ['sr-2027']],
+        ['Church total', '155만 Sat (incl. flowers, ushers, accompanist)', ['sr-img']],
+        ['Meals', '4만 per guest (room & minimum not published)', ['sr-img']],
+        ['Minimum', 'Not published', []],
+        ['폐백', '10만 + food', ['sr-img']],
+        ['Getting there', '서초역 Line 2 direct · 245-space garage', ['sr-map']],
+        ['Contact', '02-3495-1006 · ciel0822@sarang.org', ['sr-2027']],
       ],
       pros: ['Very low cost: about a quarter of a typical Seoul hall.', 'Central, directly connected to 서초역 (Line 2), large garage.', 'Church wedding service in a dedicated chapel.', 'Four Saturday slots, two hours apart.'],
       cons: ['Members only (6-month registration + baptism).', 'Date is decided by lottery about six months ahead, so no certainty until ~May 2027.', 'Meal room, menu, minimum and capacity unpublished: ask before relying on them.', 'November 2027 prices not yet published.', 'No Sunday ceremonies.'],
@@ -466,7 +465,7 @@
 
   /* ======================= abroad notes ======================= */
   const info = [
-    { id: 'reg', title: 'Marriage registration', ko: '혼인신고',
+    { id: 'reg', icon: '📜', title: 'Marriage registration', ko: '혼인신고',
       lead: 'In Korea the marriage is legal when it is registered, not at the ceremony. A marriage registered in Korea is recognized in every US state, so no US license is needed.',
       items: [
         { t: 'File at any 시·구·읍·면 office (a 구청 in Seoul), not a 동 주민센터.', src: ['seoul-marry'] },
@@ -477,13 +476,13 @@
         { t: 'The SF consulate page covers reporting a marriage made in the US (county certificate + translation); 2–4 weeks.', src: ['sf-cons'] },
       ],
       action: 'Simplest: file together at a Seoul 구청 during the wedding trip (the filing date becomes your legal wedding date). Ask two family members to sign as witnesses beforehand.' },
-    { id: 'proof', title: 'Proof of marriage for US paperwork', ko: '영문 증명서',
+    { id: 'proof', icon: '🧾', title: 'Proof of marriage for US paperwork', ko: '영문 증명서',
       items: [
         { t: 'efamily issues a free English family-relations certificate showing your spouse and marriage date (needs your passport romanization on file).', src: ['eng-cert'] },
         { t: 'USCIS needs a full English translation of any foreign document, certified by the translator; the rule does not require an apostille.', src: ['uscis-tr'] },
         { t: 'An apostille from MOFA is only needed if the receiving office asks; usually not for J-2, F-2 or H-4.', src: ['us-emb'], inferred: true },
       ] },
-    { id: 'visa', title: 'Visas & re-entry', ko: '비자·재입국',
+    { id: 'visa', icon: '🛂', title: 'Visas & re-entry', ko: '비자·재입국',
       lead: 'Every trip to Seoul is a US re-entry. Confirm each trip with Stanford’s Bechtel International Center (groom) and the bride’s DSO before booking.',
       items: [
         { t: 'J-1: DS-2019 travel signature valid at re-entry (within 12 months) plus a valid visa stamp; Bechtel drop-off signatures take 2 business days.', src: ['bechtel-travel'] },
@@ -494,13 +493,13 @@
         { t: 'STEM researchers can get 221(g) administrative processing that adds weeks to months: leave buffer before the semester or lab deadlines.', src: ['adminproc'] },
         { t: 'Rules are moving: the DHS fixed-admission rule for F/J was vacated on 16 Nov 2026; an appeal is unclear.', src: ['ds-rule'] },
       ] },
-    { id: 'dependent', title: 'Dependent status after marriage (optional)', ko: '배우자 비자',
+    { id: 'dependent', icon: '👫', title: 'Dependent status after marriage (optional)', ko: '배우자 비자',
       items: [
         { t: 'J-2 spouses may work only after getting an EAD (up to 120 days); F-2 spouses cannot work; H-4 only in some cases.', src: ['bechtel-dep'] },
         { t: 'Adding a J-2 needs a new DS-2019 through the department: $200, about 5 business days, and proof of $600/month for the spouse. J-2s share the J-1’s two-year home-residency rule if it applies.', src: ['bechtel-j2'] },
         { t: 'While both of you are still in your programs, keeping your own statuses is usually better.', inferred: true },
       ] },
-    { id: 'flights', title: 'Flights', ko: '항공',
+    { id: 'flights', icon: '✈️', title: 'Flights', ko: '항공',
       items: [
         { t: 'SFO–ICN nonstop: United (twice daily), Korean Air, Air Premia. Asiana merges into Korean Air on 17 Dec 2026, so its flights become Korean Air.', src: ['kayak-sfo', 'asiana'] },
         { t: 'ORD–ICN: Korean Air is the only regular nonstop (daily).', src: ['kayak-ord'] },
@@ -508,27 +507,27 @@
         { t: 'Round-trip economy (12-month view): SFO $695–1,165, average $821, dearest in June ($1,347) and December; ORD $1,211–1,882, average $1,563, December $2,166.', src: ['kayak-sfo', 'kayak-ord'] },
         { t: 'For October–November expect roughly $800–1,200 from SFO and $1,300–1,800 nonstop from ORD (one-stop from about $800).', inferred: true },
       ] },
-    { id: 'phone', title: 'Korean phone number & 본인인증', ko: '본인인증',
+    { id: 'phone', icon: '📱', title: 'Korean phone number & 본인인증', ko: '본인인증',
       items: [
         { t: 'KT’s 장기정지 (로밍문자수신·인증) plan: ₩5,500/month, receives SMS codes abroad; PASS and phone-call verification do not work on it.', src: ['kt-roam'] },
         { t: 'A cheap 알뜰폰 line on an eSIM keeps PASS working.', inferred: true },
         { t: 'Since May 2026 the 재외국민 인증서 can be issued in KB, Shinhan, Woori, Hana or Toss apps with a foreign number, e-passport and face check. It works on 정부24 and ~170 public sites, not private vendors, and needs 재외국민등록.', src: ['overseas-cert'] },
       ] },
-    { id: 'money', title: 'Contracts & paying from abroad', ko: '계약·송금',
+    { id: 'money', icon: '💸', title: 'Contracts & paying from abroad', ko: '계약·송금',
       items: [
         { t: 'Parents can sign vendor contracts as the contracting party; get refund and penalty terms in writing. If a vendor insists on a 위임장, the consulate can notarize one.', inferred: true },
         { t: 'Wise USD→KRW to a Korean personal account: up to $5,000 per transfer; transfers over ₩950k need the recipient’s Korean phone number.', src: ['wise'] },
         { t: 'Koreans abroad for 2+ years count as non-residents (비거주자) for foreign-exchange purposes; ask your bank how that affects your account.', inferred: true },
         { t: 'Seoul is 17 hours ahead of Pacific time (16 in summer) and 15 ahead of Central (14 in summer): vendor hours are your late evening.' },
       ] },
-    { id: 'invites', title: 'Overseas guests & mobile invitations', ko: '해외 하객',
+    { id: 'invites', icon: '💌', title: 'Overseas guests & mobile invitations', ko: '해외 하객',
       items: [
         { t: 'A KakaoPay 송금 button only works for guests with Korean KakaoPay.', src: ['kakaobank'] },
         { t: 'KakaoBank accepts money from abroad only into residents’ accounts, with an exact English name match.', src: ['kakaobank'] },
         { t: 'Give overseas guests English account details plus a US option (Zelle or Venmo).', inferred: true },
         { t: 'SNU offers a live stream of the ceremony for 5.5만.', src: ['snu-cost'] },
       ] },
-    { id: 'usparty', title: 'A US gathering for friends', ko: '미국 피로연',
+    { id: 'usparty', icon: '🥂', title: 'A US gathering for friends', ko: '미국 피로연',
       items: [
         { t: 'The Knot’s 2025 average for full US weddings was $292 per guest.', src: ['knot'] },
         { t: 'Bay Area private dining: about $50–125 per person; restaurant buyouts $11k–18k plus 20%+ service and ~8.75% tax.', src: ['sf-private'] },
@@ -538,10 +537,10 @@
   ];
 
   const alerts = [
-    { level: 'warn', title: 'SNU, December 2027 opening:', text: 'Dec 2027 dates open by phone (02-878-0465) on 1 Dec 2026 at 10:00 KST = Mon 30 Nov, 5:00 pm PT. For November 2027 only Saturday 18:30 (17:00 on Nov 20) and Sunday slots were left on 29 Nov.', until: '2026-12-01', src: ['snu-res', 'snu-cal'] },
-    { level: 'warn', title: 'SNU eligibility:', text: 'Booking needs an SNU affiliation (alumni/students and their children, staff, foundation donors and their children) and a certificate. Confirm before counting on it.', src: ['snu-cost'] },
-    { level: 'info', title: 'SaRang eligibility & lottery:', text: 'A member of 6+ months (one of you or a parent) and one of you baptized. Applications for Sep–Dec weddings are expected in early May 2027, then a lottery.', until: '2027-05-31', src: ['sr-2027'] },
-    { level: 'info', title: 'Price lock:', text: '에하스냅 (iPhone snap) keeps 33만 for contracts signed by 31 Dec 2026 (35만 after).', until: '2026-12-31', src: ['heuer'] },
+    { level: 'warn', icon: '📞', title: 'SNU Dec 2027 dates open Dec 1, 10:00 KST', short: '(Mon Nov 30, 5 pm PT) · 02-878-0465', text: 'Booked by phone, first come. For November 2027 only Saturday 18:30 (17:00 on Nov 20) and Sunday slots were left on Nov 29.', until: '2026-12-01', src: ['snu-res', 'snu-cal'] },
+    { level: 'warn', icon: '🎓', title: 'SNU needs an SNU affiliation', short: '(alumni, staff, donors, or their children)', text: 'Alumni or current students and their children, faculty and staff, and SNU foundation donors and their children. A certificate is required.', src: ['snu-cost'] },
+    { level: 'info', icon: '⛪', title: 'SaRang: members only, lottery ~May 2027', short: '', text: 'One of you or a parent registered for 6+ months, and one of you baptized. Sep–Dec applications are expected in early May 2027, then an order lottery.', until: '2027-05-31', src: ['sr-2027'] },
+    { level: 'info', icon: '📸', title: 'iPhone snap price lock until Dec 31', short: '(33만 → 35만 in 2027)', text: '에하스냅 keeps 33만 for contracts signed by 31 Dec 2026.', until: '2026-12-31', src: ['heuer'] },
   ];
 
   /* ======================= starting templates ======================= */
@@ -680,8 +679,39 @@
       S('sc-snu-lean', 'SNU · lean, planned from the US', { 'cat:venue': 'snu-std', 'cat:meal': 'snu-a', 'cat:sdm': 'sdm-dm', 'cat:studio': 'st-us-sf', 'cat:sdmExtras': ['ex-fitting', 'ex-helper-day'], 'cat:snap': 'sn-iphone', 'cat:video': 'vd-basic', 'cat:invitations': 'iv-mobile', 'cat:rings': 'rg-mass', 'cat:honeymoon': 'hm-later', 'cat:flights': 'fl-onestop' }),
     ];
 
+    const CK = (list, items) => items.map((text, i) => ({ id: `ck-${list}-${i + 1}`, list, text, done: false, order: i + 1 }));
+    const checklist = [].concat(
+      CK('sg-agenda', ['Wedding date and venue', 'Budget: who pays what (예식비 split, 축의금 handling)', '예단 · 예물 · 이바지 · 함: keep, simplify or skip', '폐백: yes or no', 'Guest numbers per family', 'Ceremony style (church service? 주례?)', 'Where you will live after the wedding (US)', 'When to do 혼인신고', 'Honeymoon timing']),
+      CK('sg-prep', ['Book a private room (룸) at a quiet restaurant', 'Check dietary needs and seating (parents face each other)', 'Small gifts for each set of parents', 'Prepare a short self-introduction', 'Decide who pays (often the groom’s side)', 'Dress code: smart, conservative']),
+      CK('family-other', ['Visit each other’s grandparents / close relatives (인사)', 'Parents’ guest lists by early August', 'Mothers’ hanbok fitting', 'Thank-you gifts for helpers (가방순이, 축의대)', 'Gifts for parents on the wedding day']),
+      CK('hm-pack', ['Passports (6+ months valid)', 'US visa stamp, DS-2019 / I-20 with travel signature', 'Travel insurance', 'International driving permit (if renting a car)', 'Plug adapters', 'Copies of bookings offline', 'Cards with no foreign-transaction fee']),
+    );
+    const TR = (id, item, what, side, decision) => ({ id, item, what, side, decision: decision || 'undecided' });
+    const traditions = [
+      TR('td-yedan', '예단', 'Gifts or cash from the bride’s family to the groom’s family', 'bride'),
+      TR('td-yemul', '예물', 'Rings and jewellery exchanged (see Budget → rings)', 'both'),
+      TR('td-ibaji', '이바지 음식', 'Food the bride’s family sends after the wedding', 'bride'),
+      TR('td-ham', '함', 'Box of gifts the groom’s side delivers before the wedding', 'groom'),
+      TR('td-pyebaek', '폐백', 'Bow to the groom’s family after the ceremony', 'both'),
+      TR('td-hanbok', '혼주 한복', 'Mothers in hanbok on the day', 'both', 'keep'),
+      TR('td-paper', '종이 청첩장', 'Paper invitations for parents’ guests', 'both', 'keep'),
+      TR('td-service', '예배 형식 / 주례', 'Church service, a 주례, or neither', 'both'),
+    ];
+    const meetups = [
+      { id: 'mt-1', name: 'Groom’s friends (Korea)', side: 'groom', status: 'idea' },
+      { id: 'mt-2', name: 'Bride’s friends (Korea)', side: 'bride', status: 'idea' },
+      { id: 'mt-3', name: 'Friends in the US', side: 'both', status: 'idea', notes: 'Mobile invitation + a dinner before you fly.' },
+    ];
+    const D2 = (id, name, budget, flight, season, nights, notes) => ({ id, name, budget, flight, season, nights, status: 'idea', notes });
+    const hmDest = [
+      D2('hd-bali', 'Bali', 650 * M, '~7 h direct from ICN', 'Start of rainy season', 6, 'Most popular in 2026 bookings (38%).'),
+      D2('hd-hawaii', 'Hawaii (on the way back to the US)', 1000 * M, '~8 h ICN → HNL', 'Pleasant, dry-ish', 6, 'Stop over on the return trip: ICN → HNL → SFO/ORD.'),
+      D2('hd-maldives', 'Maldives', 1200 * M, '~10–12 h with a connection', 'Turning dry (Dec–Apr best)', 5, ''),
+      D2('hd-europe', 'Europe (Italy / Spain)', 1200 * M, '12–14 h', 'Cool, quieter season', 8, ''),
+      D2('hd-japan', 'Japan (Kyoto / Okinawa)', 300 * M, '2–2.5 h', 'Autumn leaves (Kyoto)', 4, 'Short trip now, longer one later.'),
+    ];
     return {
-      guests, tasks, dayof, roles, trips, notes, scenarios,
+      guests, tasks, dayof, roles, trips, notes, scenarios, checklist, traditions, meetups, hmDest,
       settings: {
         groomName: 'Groom', brideName: 'Bride', weddingDate: WEDDING, weddingTime: '17:00',
         groomCity: 'San Francisco Bay Area', brideCity: 'Chicago',

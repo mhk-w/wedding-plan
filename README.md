@@ -1,69 +1,79 @@
 # Wedding Plan
 
-A shared planning workspace for a Seoul wedding (November 2027), planned from San Francisco and Chicago.
+A shared planning workspace for our Seoul wedding (November 2027), planned from San Francisco and Chicago.
 
-**Live site:** https://mhk-w.github.io/wedding-plan/
+**Site:** https://mhk-w.github.io/wedding-plan/
 
-## What's inside
+## Pages
 
-| Page | What it does |
-|---|---|
-| Overview | Countdown, headline numbers, time-critical alerts, next milestones, recent changes. Widgets can be hidden and reordered. |
-| Budget calculator | One choice per category across 30 customary categories (venue, meals, 스드메, snap, 예물, 한복, 예단, 청첩장, flights, honeymoon…). It shows the total, the low/high range, the estimate after 축의금, and who pays (couple, groom side, bride side, or split by each side's guests). Any option takes your own quote. |
-| Scenarios & combos | Save named choice sets and compare them side by side. The combination explorer prices every combination of the options you tick and can filter by a budget cap. |
-| Venues | SNU Research Park Wedding Hall vs. SaRang Church 언약채플: eligibility, booking windows, official prices, venue cost vs. guest count, and a tour checklist. |
-| Groom's / Bride's guests | Separate lists that include parents' guests. A row can be a person or a block of people with an attendance probability. Supports CSV import/export, bulk paste and RSVP tracking. Expected attendance feeds the calculator. |
-| Timeline & milestones | A Korean wedding checklist adapted for planning from abroad. Dates are relative to the wedding, so they move when the date changes. |
-| Vendors, Payments | Shortlist with quotes and status; deposits and balances by payer. |
-| Trips & abroad | Trips to Seoul, live clocks, and sourced notes on 혼인신고, visas and re-entry, flights, 본인인증, and paying from abroad. |
-| Wedding day | A run-of-show that moves with the ceremony time, plus helper roles (축의대, 사회, 축가, 가방순이…). Printable. |
-| Notes, History | Shared notes and decisions. Every save is a version you can open, compare with today and restore. |
+| | Page | What it's for |
+|---|---|---|
+| 🏠 | Overview | Countdown, time-critical alerts, headline numbers, what's next |
+| 💰 | Budget | One line per category (30 customary categories). Click a line to see the options, sources and your own quote. Shows the total, the range, the estimate after 축의금, and who pays |
+| ⚖️ | Scenarios | Saved versions of the budget side by side, plus an explorer that prices every combination of the options you pick |
+| 🏛️ | Venues | SNU Research Park vs SaRang 언약채플: eligibility, booking windows, prices, cost vs guest count, tour checklist |
+| 🤵 👰 | Guests | One list per side, parents' guests included. Table, by-RSVP board, and summary views |
+| 🤝 | Families & 상견례 | 상견례 planner (details, topics to agree, prep list), traditions to keep/simplify/skip, 청첩장 모임 dinners |
+| 🗓️ | Timeline | Checklist as a month board, list or calendar. Dates follow the wedding date |
+| 🛍️ 💳 | Vendors, Payments | Vendor pipeline (idea → booked) and a payment ledger with a due-date calendar |
+| ✈️ | Trips & abroad | Trips to Seoul, clocks for vendor hours, and notes on 혼인신고, visas, phones and money |
+| 🌴 | Honeymoon | Destination shortlist with a ♥ vote each, itinerary, bookings, packing list |
+| 💐 | Wedding day | Run of show (moves with the ceremony time) and helper roles |
+| 📝 🕘 ⚙️ | Notes, History, Settings | Shared notes, every saved version (restorable), people & logins |
 
-Prices were researched on 2026-11-29 from the venues' official price lists, the Korea Consumer Agency's 참가격 wedding survey (Sept 2026), vendor pages and recent reviews. Every option shows its sources and a confidence tag.
+Prices were collected on 2026-11-29 from official venue price lists, the Korea Consumer Agency's 참가격 survey (Sept 2026), vendor pages and recent reviews. Each option shows its sources and a confidence dot: green = verified, yellow = one source, red = estimate.
 
-## Sign-in, saving and sharing
+## Signing in
 
-- **The site code is public; your plan is not.** All plan data (guests, budget, notes) lives in one file, `plan.json`, in the **private** repo `mhk-w/wedding-plan-data`. The public site reads and writes that file through the GitHub API using each person's own token. Without a token, the site still works but saves only in that browser.
-- **Sign in** (button at the top right): choose Groom, Bride or Family, then paste a token.
-  - Groom (repo owner): [fine-grained token](https://github.com/settings/personal-access-tokens/new). Give it access to `mhk-w/wedding-plan-data` only, with the Contents permission set to read and write.
-  - Bride: accept the collaborator invite to `wedding-plan-data`, then create a [classic token](https://github.com/settings/tokens/new?scopes=repo&description=Wedding%20plan) with the `repo` scope and an expiry date. GitHub's fine-grained tokens cannot yet reach a repo you are only a collaborator on.
-  - The token is stored only in that browser's local storage. Sign out on shared computers.
-- **Auto-save:** changes are saved to GitHub a few seconds after each edit and pulled when you return to the tab (every 3 minutes while it is open). Simultaneous edits merge row by row: the newer edit to the same row or setting wins, and different rows never overwrite each other. Every change records who made it.
-- **History:** each save is a commit. On History & checkpoints you can:
-  - name a checkpoint before a big change
-  - open any earlier version, see how it differs from today, and restore it (a safety snapshot is kept first)
-  
-  The browser also keeps local snapshots (an auto-save every 20 minutes of editing).
-- **Layout** (`Aa Layout`): theme, text size, density, page width, sidebar, and currency display (만원 or ₩, with or without USD). These are saved per device, as are folded cards and hidden table columns.
+- Sign in with a **username and password**, in any browser. Edits save automatically and reach the other person's open page within about 15 seconds. Every change records who made it.
+- **The admin** (repo owner) adds people, resets passwords and removes access under **Settings → People & logins**.
+- Anyone can change their own password. If they aren't the admin, the change takes effect the next time the admin opens the site.
+- **Layout** (`Aa` in the top bar) sets theme, text size, density, width and money format per device.
 
-### One-time setup (groom)
+### How it works without a server
 
-1. Add the bride as a collaborator: `wedding-plan-data` → Settings → Collaborators → Add people.
-2. Sign in on the site with your fine-grained token. The first sign-in uploads the starting plan.
+- The plan is one file, `plan.json`, in the **private** repo `mhk-w/wedding-plan-data`. Only signed-in people can read it.
+- `auth.json` in this repo holds one encrypted entry per person:
+  - The entry ID is a SHA-256 hash of the username, so usernames aren't readable.
+  - The contents are encrypted with AES-GCM, using a key derived from that person's password (PBKDF2-SHA256, 600,000 iterations).
+  - Decrypting an entry gives that browser:
+    - a *data key*: a fine-grained token that can only read and write `wedding-plan-data`
+    - for the admin only, an *admin key* that can only write this repo's contents, which is how the site updates `auth.json`
+- Simultaneous edits merge row by row (the newer edit to the same row wins). Deletions and restores propagate.
+- Every save is a commit, so History can open, compare and restore any version. A safety copy is kept before each restore.
 
-## Updating researched prices
+### First-time setup (admin, once)
 
-The catalog, sources, venue facts and starting templates are in [`js/defaults.js`](js/defaults.js). Each option has `low`, `typ` and `high` prices (KRW, or `cur: 'USD'`), a `unit`, `src` source keys and a `conf` tag. Template rows use fixed ids, so new template tasks reach existing plans without duplicating anything.
+1. Create two [fine-grained tokens](https://github.com/settings/personal-access-tokens/new), each with an expiry after the wedding:
+   - **Data key:** repository `wedding-plan-data` only → Contents: Read and write.
+   - **Admin key:** repository `wedding-plan` only → Contents: Read and write.
+2. Open the site. It offers **Create the admin account**: enter your name, username, password and both keys.
+3. Under Settings → People & logins, **Add person** for your partner and send them the generated username and password.
+
+When the data key expires, use **Replace shared key** in the same panel. Everyone gets a new password.
+
+## Updating prices
+
+The catalog, sources, venue facts and starting templates are in [`js/defaults.js`](js/defaults.js). Each option has `low`, `typ` and `high` prices (KRW, or `cur: 'USD'`), a `unit`, source keys in `src` and a `conf` tag. Template rows use fixed ids, so new ones reach existing plans without duplicates.
 
 ## Running locally
 
-Plain static files with no build step:
-
-```sh
-python3 -m http.server 8000   # then open http://localhost:8000
-```
+Plain static files with no build step: `python3 -m http.server 8000`, then open http://localhost:8000.
 
 ## Files
 
 ```
-index.html          shell and script order
-css/styles.css      tokens (light + dark), layout, components
-js/util.js          DOM helper, formatting (만원 / ₩ / USD), dates, CSV
-js/defaults.js      researched catalog, sources, venues, templates
-js/store.js         state, per-row merge, GitHub sync
-js/history.js       shared versions, checkpoints, local snapshots, restore
-js/calc.js          budget engine, 축의금 estimate, combinations
-js/ui.js            dialogs, inputs, editable tables, charts
-js/pages/*.js       one file per page
-js/app.js           navigation, sign-in, layout preferences
+index.html        script order
+css/styles.css    light + dark tokens, grid / board / calendar / drawer styles
+js/util.js        DOM helper, 만원/₩/USD formatting, dates, CSV
+js/defaults.js    researched catalog, sources, venues, templates
+js/options.js     shared select options and tag colours
+js/store.js       state, per-row merge, GitHub sync, live polling
+js/history.js     versions, checkpoints, local snapshots, restore
+js/calc.js        budget engine, 축의금 estimate, combinations
+js/ui.js          grid, board, calendar, record drawer, pills, checklists, charts
+js/auth.js        encrypted username/password entries (auth.json)
+js/signin.js      sign-in, admin setup, People & logins
+js/pages/*.js     one file per page
+js/app.js         navigation, routing, layout, live updates
 ```
