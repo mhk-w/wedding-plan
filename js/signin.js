@@ -183,12 +183,15 @@
         WP.sync.setCfg(Object.assign({}, A().DATA, { token: dataKey.value.trim(), remember: true, login: u }));
         try { await WP.sync.test(); } catch (e) { st.textContent = 'Data key: ' + e.message; WP.sync.setCfg({ token: '' }); return false; }
         const ak = adminKeyIn.value.trim();
+        if (ak === dataKey.value.trim()) { st.textContent = 'You pasted the same key twice. The admin key must be a second token for the repo “wedding-plan”.'; WP.sync.setCfg({ token: '' }); return false; }
         const t = await fetch(`https://api.github.com/repos/${A().SITE.owner}/${A().SITE.repo}`, { headers: { Authorization: 'Bearer ' + ak }, cache: 'no-store' });
         if (!t.ok) { st.textContent = 'Admin key: ' + (await WP.sync.errText(t)); return false; }
+        const peek = await fetch(`https://api.github.com/repos/${A().DATA.owner}/${A().DATA.repo}`, { headers: { Authorization: 'Bearer ' + ak }, cache: 'no-store' });
+        if (peek.ok) { st.textContent = 'The admin key can see wedding-plan-data, so it is probably the data key. Give the admin key access to “wedding-plan” only.'; return false; }
         st.textContent = 'Encrypting and saving…';
         const p = { k: dataKey.value.trim(), a: ak, u, n: name.value.trim(), s: side, r: 'admin' };
         try { await A().publish({ v: 2, note: 'Encrypted sign-in entries for the wedding plan site.', users: [await A().makeEntry(p, p1.value)] }, ak); }
-        catch (e) { st.textContent = 'Saving auth.json failed: ' + e.message; return false; }
+        catch (e) { st.textContent = /403/.test(e.message) ? 'The admin key cannot write to “wedding-plan”. On GitHub, edit that token: Repository access → only mhk-w/wedding-plan; Permissions → Contents: Read and write. Then press Create again.' : 'Saving auth.json failed: ' + e.message; return false; }
         applySession(p);
         if (side === 'groom' && (S().setting('groomName') || 'Groom') === 'Groom') S().setSetting('groomName', p.n);
         if (side === 'bride' && (S().setting('brideName') || 'Bride') === 'Bride') S().setSetting('brideName', p.n);
