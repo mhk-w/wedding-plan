@@ -424,7 +424,7 @@
         name,
         UI.seg(SIDES.map((x) => ({ value: x.value, label: x.label })), side, (v) => { side = v; }, { label: 'Side' }),
         UI.seg(ROLES.map((x) => ({ value: x.value, label: x.label })), role, (v) => { role = v; }, { label: 'Role' }),
-        h('div.row-ctl.small', h('span.muted', 'Link works for'), UI.seg([{ value: 3, label: '3 days' }, { value: 14, label: '2 weeks' }, { value: 60, label: '2 months' }], days, (v) => { days = v; })),
+        h('div.row-ctl.small', h('span.muted', 'Link works for'), UI.seg([{ value: 3, label: '3 days' }, { value: 14, label: '2 weeks' }, { value: 60, label: '2 months' }, { value: 0, label: 'No limit', title: 'Works until it is used, you cancel it, or the shared key is replaced' }], days, (v) => { days = v; })),
         st),
       actions: [{ label: 'Cancel' }, { label: 'Create link', primary: true, onClick: async () => {
         try {
@@ -432,7 +432,7 @@
           st.textContent = 'Creating…';
           const pr = S().prefs();
           const code = A().newInviteCode();
-          const exp = Date.now() + days * 864e5;
+          const exp = days ? Date.now() + days * 864e5 : 0; // 0 = no time limit
           const payload = { k: WP.sync.cfg().token, s: side, r: role, n: name.value.trim(), by: pr.me, bn: pr.name || pr.me };
           if (role === 'admin') payload.a = ak;
           const entry = await A().makeInvite(payload, code, exp);
@@ -447,15 +447,15 @@
     });
   }
   function showInvite(name, link, exp, role) {
-    const until = U.fmtDate(new Date(exp));
-    const text = `${name ? name + ', here' : 'Here'} is your invite to our wedding plan. Open it to create your account:\n${link}\n(works once, until ${until})`;
+    const when = exp ? 'works once, until ' + U.fmtDate(new Date(exp)) : 'works once';
+    const text = `${name ? name + ', here' : 'Here'} is your invite to our wedding plan. Open it to create your account:\n${link}\n(${when})`;
     const copy = (t, what) => { navigator.clipboard && navigator.clipboard.writeText(t); UI.toast(what + ' copied'); return false; };
     UI.modal({
       title: 'Invite link' + (name ? ' for ' + name : ''), width: '480px',
       body: h('div.stack',
         h('input.input-lg', { type: 'text', readonly: true, value: link, on: { focus: (e) => e.target.select() } }),
         h('pre.card', { style: { margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '.88rem' } }, text),
-        h('div.tiny.muted', 'Send it privately (KakaoTalk, iMessage). Anyone with the link can join until it is used or expires.'),
+        h('div.tiny.muted', 'Send it privately (KakaoTalk, iMessage). Anyone with the link can join until it is used' + (exp ? ', expires or is cancelled.' : ' or you cancel it.')),
         role === 'admin' ? UI.callout('🔑', 'This link gives admin rights and is not saved anywhere. Copy it now.', 'warn') : null),
       actions: [{ label: 'Copy link', onClick: () => copy(link, 'Link') }, { label: 'Copy message', onClick: () => copy(text, 'Message') }, { label: 'Done', primary: true }],
     });
@@ -472,15 +472,16 @@
   function invitesTable() {
     const invs = S().list('invites').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     if (!invs.length) return null;
-    const stat = (i) => (i.usedBy ? UI.tag('Joined · confirming', 'yellow') : i.exp < Date.now() ? UI.tag('Expired', 'gray') : UI.tag('Open until ' + U.fmtDate(new Date(i.exp)), 'blue'));
+    const expired = (i) => !!i.exp && i.exp < Date.now();
+    const stat = (i) => (i.usedBy ? UI.tag('Joined · confirming', 'yellow') : expired(i) ? UI.tag('Expired', 'gray') : UI.tag(i.exp ? 'Open until ' + U.fmtDate(new Date(i.exp)) : 'Open · no time limit', 'blue'));
     return h('div.stack', { style: { gap: '6px' } }, h('div.small.muted', 'Invite links'),
       h('div.grid-wrap', h('table.grid',
         h('thead', h('tr', h('th', 'For'), h('th', 'Side'), h('th', 'Role'), h('th', 'Status'), h('th', ''))),
         h('tbody', invs.map((i) => h('tr',
           h('td', i.name ? h('strong', i.name) : h('span.muted', 'Anyone with the link')), h('td', UI.pill(SIDES, i.side)), h('td', UI.pill(ROLES, i.role)), h('td', stat(i)),
           h('td', { style: { textAlign: 'right' } },
-            i.link && !i.usedBy && i.exp > Date.now() ? h('button.btn.ghost.sm', { type: 'button', on: { click: () => showInvite(i.name, i.link, i.exp, i.role) } }, 'Show link') : null,
-            i.usedBy ? null : h('button.btn.ghost.sm.danger', { type: 'button', on: { click: () => cancelInvite(i) } }, i.exp < Date.now() ? 'Remove' : 'Cancel'))))))));
+            i.link && !i.usedBy && !expired(i) ? h('button.btn.ghost.sm', { type: 'button', on: { click: () => showInvite(i.name, i.link, i.exp, i.role) } }, 'Show link') : null,
+            i.usedBy ? null : h('button.btn.ghost.sm.danger', { type: 'button', on: { click: () => cancelInvite(i) } }, expired(i) ? 'Remove' : 'Cancel'))))))));
   }
 
   function usersPanel() {
