@@ -9,7 +9,8 @@
   let toastTimer;
   UI.toast = function (msg, opts = {}) {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
-    const t = h('div.toast' + (opts.err ? '.err' : ''), { role: 'status' }, msg);
+    const t = h('div.toast' + (opts.err ? '.err' : ''), { role: 'status' }, msg,
+      opts.action ? h('button.toast-act', { type: 'button', on: { click: () => { t.remove(); opts.action.onClick(); } } }, opts.action.label) : null);
     document.body.appendChild(t);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.remove(), opts.ms || (opts.err ? 6000 : 2800));
@@ -41,7 +42,7 @@
     settle(m, resolve, () => v);
   });
   UI.prompt = (title, opts = {}) => new Promise((resolve) => {
-    const inp = h('input.input-lg', { type: 'text', value: opts.value || '', placeholder: opts.placeholder || '' });
+    const inp = h('input.input-lg', { type: opts.type || 'text', value: opts.value || '', placeholder: opts.placeholder || '', autocomplete: opts.type === 'password' ? 'current-password' : 'off' });
     let v = null;
     const m = UI.modal({ title, width: '440px', body: inp, actions: [{ label: 'Cancel' }, { label: opts.ok || 'Save', primary: true, onClick: () => { v = inp.value; } }] });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { v = inp.value; m.close(); } });

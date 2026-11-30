@@ -473,6 +473,12 @@ table.grid tr.add-row td:hover { background: var(--hover); color: var(--ink); }
 .login { display: grid; gap: 12px; }
 .login .seg { width: 100%; } .login .seg button { flex: 1; height: 30px; }
 .login-status { min-height: 1.3em; font-size: .86rem; color: var(--bad-ink); }
+.login-alt { font-size: .86rem; color: var(--muted); text-align: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.login-alt a { font-weight: 600; }
+.invite-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 0; }
+.invite-info:empty { display: none; }
+.toast { display: flex; align-items: center; gap: 12px; }
+.toast-act { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; white-space: nowrap; }
 .setup { display: grid; gap: 16px; }
 .step { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
 .step-n { width: 24px; height: 24px; border-radius: 50%; background: var(--soft); border: 1px solid var(--line-2); display: grid; place-items: center; font-size: .8rem; font-weight: 700; }

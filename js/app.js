@@ -2,7 +2,7 @@
 (function () {
   const WP = (window.WP = window.WP || {});
   const U = WP.util, UI = WP.ui, h = U.h;
-  WP.VERSION = '2026.11.29-11'; // bump together with the ?v= tags in index.html on every deploy
+  WP.VERSION = '2026.11.29-12'; // bump together with the ?v= tags in index.html on every deploy
 
   const NAV = [
     { section: '', items: [['overview', '🏠', 'Overview', '한눈에']] },
@@ -172,6 +172,14 @@
     return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (document.getElementById('view').contains(a) || a.closest('.drawer'));
   }
 
+  /** invite links look like #/join/<code>; take the code and drop it from the address bar and history */
+  function takeJoinCode() {
+    const m = location.hash.match(/^#\/?join\/([A-Za-z0-9-]+)/);
+    if (!m) return null;
+    history.replaceState(null, '', '#/overview');
+    return m[1];
+  }
+
   /* ---------- boot ---------- */
   function boot() {
     WP.store.load();
@@ -184,6 +192,7 @@
       if (kind === 'remote') {
         const r = WP.store.lastRemote;
         if (r && r.parts.length) UI.toast(`${r.by.map((w) => WP.store.whoLabel(w)).join(' & ') || 'Your partner'} updated ${r.parts.join(', ')}`);
+        if (WP.store.isAdmin() && WP.store.list('authPending').length) { if (WP.auth.adminKey()) WP.signinUI.processPending(); else WP.signinUI.nudgePending(); }
         if (isEditing() || document.querySelector('.drawer')) { pendingRemoteRender = true; return; }
         WP.render();
         return;
@@ -193,16 +202,24 @@
     });
     document.addEventListener('focusout', () => setTimeout(() => { if (pendingRemoteRender && !isEditing() && !document.querySelector('.drawer')) { pendingRemoteRender = false; WP.render(); } }, 60));
     document.addEventListener('drawerclose', () => { if (pendingRemoteRender) { pendingRemoteRender = false; WP.render(); } });
-    window.addEventListener('hashchange', () => { closeDrawer(); UI.closeDrawers(); render(); window.scrollTo(0, 0); });
+    window.addEventListener('hashchange', () => {
+      const jc = takeJoinCode();
+      closeDrawer(); UI.closeDrawers(); render(); window.scrollTo(0, 0);
+      if (jc) WP.signinUI.createAccount(jc);
+    });
+    const joinCode = takeJoinCode();
     if (!location.hash) history.replaceState(null, '', '#/' + (WP.store.prefs().lastRoute || 'overview'));
     render();
     let browsing = false;
     try { browsing = sessionStorage.getItem('wp.browse') === '1'; } catch (e) { /* ignore */ }
-    if (!(WP.store.prefs().signedIn && WP.sync.enabled()) && !browsing) {
+    if (joinCode) {
+      try { sessionStorage.setItem('wp.browse', '1'); } catch (e) { /* ignore */ }
+      setTimeout(() => WP.signinUI.createAccount(joinCode), 300);
+    } else if (!(WP.store.prefs().signedIn && WP.sync.enabled()) && !browsing) {
       try { sessionStorage.setItem('wp.browse', '1'); } catch (e) { /* ignore */ } // prompt once per tab; “Sign in” stays in the top bar
       setTimeout(() => WP.signIn(), 300);
     }
-    if (WP.sync.enabled()) WP.sync.pull({ thenPush: true }).then(() => { if (WP.store.isAdmin()) WP.signinUI.processPending(); });
+    if (WP.sync.enabled()) WP.sync.pull({ thenPush: true }).then(() => { if (WP.store.isAdmin()) { WP.signinUI.processPending(); WP.signinUI.nudgePending(); } });
     // live updates: cheap conditional check every 15 s while the tab is visible, and on return to the tab
     document.addEventListener('visibilitychange', () => { if (!document.hidden) WP.sync.poll(); });
     setInterval(() => { if (!document.hidden) WP.sync.poll(); }, POLL_MS);

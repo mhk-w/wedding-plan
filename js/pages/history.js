@@ -73,7 +73,7 @@
   };
 
   WP.activity = function (n) {
-    const names = { guests: 'Guest', vendors: 'Vendor', tasks: 'Task', trips: 'Trip', payments: 'Payment', dayof: 'Schedule', roles: 'Role', notes: 'Note', scenarios: 'Scenario', customOptions: 'Option', settings: 'Setting', selection: 'Budget', overrides: 'Quote', venueqa: 'Venue', checklist: 'Checklist', traditions: 'Tradition', meetups: 'Dinner', hmDest: 'Honeymoon', hmItin: 'Itinerary', hmBook: 'Booking', prep: '상견례', accounts: 'Login', authPending: 'Login' };
+    const names = { guests: 'Guest', vendors: 'Vendor', tasks: 'Task', trips: 'Trip', payments: 'Payment', dayof: 'Schedule', roles: 'Role', notes: 'Note', scenarios: 'Scenario', customOptions: 'Option', settings: 'Setting', selection: 'Budget', overrides: 'Quote', venueqa: 'Venue', checklist: 'Checklist', traditions: 'Tradition', meetups: 'Dinner', hmDest: 'Honeymoon', hmItin: 'Itinerary', hmBook: 'Booking', prep: '상견례', accounts: 'Login', authPending: 'Login', invites: 'Invite', customCats: 'Budget line' };
     const items = S().recent(n);
     if (!items.length) return UI.empty('No changes yet.');
     return h('ul.list', items.map((it) => {

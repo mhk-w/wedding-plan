@@ -26,8 +26,10 @@ Prices were collected on 2026-11-29 from official venue price lists, the Korea C
 ## Signing in
 
 - Sign in with a **username and password**, in any browser. Edits save automatically and reach the other person's open page within about 15 seconds. Every change records who made it.
-- **The admin** (repo owner) adds people, resets passwords and removes access under **Settings → People & logins**.
-- Anyone can change their own password. If they aren't the admin, the change takes effect the next time the admin opens the site.
+- **New people create their own account from an invite link.** The admin makes one under **Settings → People & logins → Invite by link**, choosing a side (groom, bride, family/helper) and role. The person opens it, picks a username and password, and is signed in straight away. The sign-in screen also has **New here? Create an account**, where a link or code can be pasted.
+- **The admin** (repo owner) also adds people directly, resets passwords and removes access in the same panel.
+- Anyone can change their own password.
+- A new member's login and a member's password change are confirmed by the admin's browser. That happens automatically on its next sync while the admin is unlocked, or with one click on **Confirm** in the notice the admin sees. Until then a new member is signed in only on the browser where they joined.
 - **Layout** (`Aa` in the top bar) sets theme, text size, density, width and money format per device.
 
 ### How it works without a server
@@ -39,6 +41,8 @@ Prices were collected on 2026-11-29 from official venue price lists, the Korea C
   - Decrypting an entry gives that browser:
     - a *data key*: a fine-grained token that can only read and write `wedding-plan-data`
     - for the admin only, an *admin key* that can only write this repo's contents, which is how the site updates `auth.json`
+- An **invite** is an entry of the same kind, encrypted with a random one-time code (about 59 bits) instead of a password. The code travels only in the link's `#` part, which browsers never send to a server, and the site removes it from the address bar on arrival. The joining browser decrypts the invite, builds the person's own entry and leaves it in the private plan. The admin's browser publishes it and deletes the invite. It publishes a new login only while its invite still exists and the username is new, and a password change only for an existing login. Admin invites are never stored in the plan.
+- Removing an invite or an entry from `auth.json` does not erase it from the repo's public history, so treat a link like a password until it is used. **Replace shared key** is the real cut-off.
 - Simultaneous edits merge row by row (the newer edit to the same row wins). Deletions and restores propagate.
 - Every save is a commit, so History can open, compare and restore any version. A safety copy is kept before each restore.
 
@@ -48,9 +52,9 @@ Prices were collected on 2026-11-29 from official venue price lists, the Korea C
    - **Data key:** repository `wedding-plan-data` only → Contents: Read and write.
    - **Admin key:** repository `wedding-plan` only → Contents: Read and write.
 2. Open the site. It offers **Create the admin account**: enter your name, username, password and both keys.
-3. Under Settings → People & logins, **Add person** for your partner and send them the generated username and password.
+3. Under Settings → People & logins, **Invite by link** for your partner and send them the link. Alternatively, **Add person** and send them a username and password you choose.
 
-When the data key expires, use **Replace shared key** in the same panel. Everyone gets a new password.
+When the data key expires, use **Replace shared key** in the same panel. Everyone gets a new password and open invite links stop working.
 
 ## Invitation & RSVP
 
@@ -81,7 +85,7 @@ js/history.js     versions, checkpoints, local snapshots, restore
 js/calc.js        budget engine, 축의금 estimate, combinations
 js/ui.js          grid, board, calendar, record drawer, pills, checklists, charts
 js/auth.js        encrypted username/password entries (auth.json)
-js/signin.js      sign-in, admin setup, People & logins
+js/signin.js      sign-in, create account from invite, admin setup, People & logins
 js/pages/*.js     one file per page
 js/app.js         navigation, routing, layout, live updates
 ```

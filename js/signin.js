@@ -1,4 +1,5 @@
-/* Sign-in UI: username/password login, first-time admin setup, account menu, and the admin's People & logins panel. */
+/* Sign-in UI: username/password login, creating an account from an invite link, first-time admin setup, account menu,
+   and the admin's People & logins panel (people, invite links, pending logins). */
 (function () {
   const WP = window.WP, U = WP.util, UI = WP.ui, h = U.h;
   const S = () => WP.store;
@@ -28,7 +29,8 @@
     const m = UI.modal({
       title: 'Sign in', width: '380px',
       body: h('form.login', { on: { submit: (e) => { e.preventDefault(); m.el.querySelector('.foot .btn.primary').click(); } } },
-        user, pw, h('label.inline.small', remember, 'Remember me on this browser'), st, h('button', { type: 'submit', hidden: true })),
+        user, pw, h('label.inline.small', remember, 'Remember me on this browser'), st, h('button', { type: 'submit', hidden: true }),
+        h('div.login-alt', 'New here? ', h('a', { href: '#', on: { click: (e) => { e.preventDefault(); m.close(); createAccount(); } } }, 'Create an account'))),
       actions: [
         { label: 'Just look around', onClick: browse },
         { label: 'Sign in', primary: true, onClick: () => doLogin(user.value, pw.value, remember.checked, st) },
@@ -54,6 +56,94 @@
     if (p.r === 'admin') processPending();
     WP.refreshChrome(); WP.render();
     UI.toast('Welcome, ' + (p.n || p.u));
+    return true;
+  }
+
+  /* ---------- create an account from an invite ---------- */
+  function createAccount(code0) {
+    const pr = S().prefs();
+    const codeIn = txt('Invite link or code', { value: code0 || '' });
+    const info = h('div.invite-info');
+    const name = txt('Your name (shown in the plan)', { autocomplete: 'name' });
+    const user = txt('Choose a username', { autocomplete: 'username' });
+    const p1 = pwd('Choose a password'), p2 = pwd('Repeat password');
+    const remember = h('input', { type: 'checkbox', checked: true });
+    const st = status();
+    let inv = null, invFor = '';
+    async function check() {
+      const c = A().normCode(codeIn.value);
+      if (!c) { inv = null; info.replaceChildren(); return null; }
+      if (inv && invFor === c) return inv;
+      info.replaceChildren(h('span.small.muted', 'Checking invite…'));
+      try {
+        inv = await A().readInvite(c); invFor = c;
+        info.replaceChildren(h('span.small', '✓ Invited by ', h('strong', inv.bn || inv.by || 'the admin'), ' '), UI.pill(SIDES, inv.s), UI.pill(ROLES, inv.r));
+        if (inv.n && !name.value) name.value = inv.n;
+        st.textContent = '';
+        return inv;
+      } catch (e) { inv = null; info.replaceChildren(); st.textContent = e.message; return null; }
+    }
+    codeIn.addEventListener('change', check);
+    const signedIn = pr.signedIn && WP.sync.enabled();
+    const m = UI.modal({
+      title: 'Create your account', width: '420px',
+      body: h('form.login', { on: { submit: (e) => { e.preventDefault(); m.el.querySelector('.foot .btn.primary').click(); } } },
+        code0 ? null : h('div.small.ink2', 'You need an invite link from whoever manages this plan. Paste it here.'),
+        code0 ? null : codeIn,
+        info, name, user, h('div.cols.cols-2', { style: { gap: '8px' } }, p1, p2),
+        h('label.inline.small', remember, 'Remember me on this browser'),
+        signedIn ? h('div.tiny.muted', `You are signed in as ${pr.name || pr.me}. Creating an account switches this browser to the new one.`) : null,
+        st, h('button', { type: 'submit', hidden: true })),
+      actions: [
+        { label: 'I have an account', onClick: () => { setTimeout(login, 0); } },
+        { label: 'Create account', primary: true, onClick: async () => {
+          const u = A().norm(user.value);
+          for (const prob of [A().normCode(codeIn.value) ? '' : 'Paste your invite link or code.', name.value.trim() ? '' : 'Enter your name.', A().usernameProblem(u), A().passwordProblem(p1.value), p1.value === p2.value ? '' : 'The passwords differ.']) {
+            if (prob) { st.textContent = prob; return false; }
+          }
+          const i = await check();
+          if (!i) return false;
+          st.textContent = 'Creating your account…';
+          try { return await join(i, { u, n: name.value.trim(), pw: p1.value, remember: remember.checked }, st); }
+          catch (e) { st.textContent = e.message; return false; }
+        } },
+      ],
+    });
+    if (code0) check();
+    setTimeout(() => (code0 ? name : codeIn).focus(), 50);
+  }
+
+  /** the invite gives this browser the data key; the new login waits in the plan until the admin's browser publishes it */
+  async function join(inv, f, st) {
+    const id = await A().idFor(f.u);
+    const cfg = await A().load();
+    if (cfg && cfg.users.some((x) => x.id === id)) { st.textContent = 'That username is taken. Pick another.'; return false; }
+    const prevToken = WP.sync.cfg().token || '';
+    WP.sync.setCfg(Object.assign({}, A().DATA, { token: inv.k, remember: f.remember, login: f.u }));
+    try { await WP.sync.test(); } catch (e) {
+      WP.sync.setCfg({ token: prevToken });
+      st.textContent = /401/.test(e.message) ? 'The key inside this invite has expired. Ask for a new link.' : e.message;
+      return false;
+    }
+    await WP.sync.pull();
+    if (S().list('accounts').some((a) => a.username === f.u) || S().list('authPending').some((x) => x.id === id)) {
+      WP.sync.setCfg({ token: prevToken });
+      st.textContent = 'That username is taken. Pick another.';
+      return false;
+    }
+    const p = { k: inv.k, u: f.u, n: f.n, s: inv.s || 'family', r: inv.r === 'admin' ? 'admin' : 'member' };
+    if (p.r === 'admin' && inv.a) p.a = inv.a;
+    const entry = await A().makeEntry(p, f.pw);
+    applySession(p);
+    S().upsert('authPending', { id, entry, by: f.u, kind: 'signup', invite: inv.id, name: f.n, at: Date.now() }, { silent: true });
+    S().upsert('accounts', { id: 'acc-' + f.u, username: f.u, name: f.n, side: p.s, role: p.r }, { silent: true });
+    if (S().find('invites', inv.id)) S().patch('invites', inv.id, { usedBy: f.u, usedAt: Date.now() }, { silent: true });
+    if (p.s === 'groom' && (S().setting('groomName') || 'Groom') === 'Groom') S().setSetting('groomName', f.n);
+    if (p.s === 'bride' && (S().setting('brideName') || 'Bride') === 'Bride') S().setSetting('brideName', f.n);
+    await WP.sync.push();
+    if (p.r === 'admin') await processPending();
+    WP.refreshChrome(); WP.render();
+    UI.toast(p.r === 'admin' ? `Welcome, ${f.n}. Your account is ready on every device.` : `Welcome, ${f.n}. You are signed in here; other devices work once ${inv.bn || 'the admin'}’s browser confirms your login (automatic).`, { ms: 8000 });
     return true;
   }
 
@@ -102,7 +192,7 @@
   /* ---------- admin key ---------- */
   async function adminKey() {
     if (A().adminKey()) return A().adminKey();
-    const pw = await UI.prompt('Confirm your password to manage logins', { placeholder: 'Your password', ok: 'Unlock' });
+    const pw = await UI.prompt('Confirm your password to manage logins', { placeholder: 'Your password', ok: 'Unlock', type: 'password' });
     if (!pw) throw new Error('Cancelled');
     const p = await A().signIn(S().prefs().me, pw);
     if (p.r !== 'admin' || !p.a) throw new Error('This account has no admin key.');
@@ -143,15 +233,49 @@
     });
   }
 
-  /** members' password changes wait in the private plan until the admin's browser publishes them */
+  /** new accounts and members' password changes wait in the private plan until an admin's browser publishes them.
+      A signup needs its invite to still exist and a new username; a password change must be for an existing login. */
+  let applying = false;
   async function processPending() {
     const pending = S().list('authPending');
-    if (!pending.length || !A().adminKey()) return;
+    if (!A().adminKey() || applying) return;
+    const cfg0 = A().config || (await A().load());
+    const expired = ((cfg0 && cfg0.invites) || []).filter((i) => i.exp && i.exp < Date.now()).map((i) => i.id);
+    if (!pending.length && !expired.length) return;
+    applying = true;
     try {
-      await A().publish(await A().withChanges(pending.map((p) => p.entry)));
+      const cfg = await A().load();
+      const users = cfg ? cfg.users : [], invites = (cfg && cfg.invites) || [];
+      const ok = [], bad = [];
+      pending.forEach((p) => {
+        const valid = p.entry && p.entry.id === p.id && (p.kind === 'signup'
+          ? !users.some((u) => u.id === p.id) && invites.some((i) => i.id === p.invite)
+          : users.some((u) => u.id === p.id));
+        (valid ? ok : bad).push(p);
+      });
+      const used = [...new Set(ok.filter((p) => p.kind === 'signup').map((p) => p.invite))];
+      const drop = used.concat(invites.filter((i) => i.exp && i.exp < Date.now() && !used.includes(i.id)).map((i) => i.id));
+      if (ok.length || drop.length) await A().publish(await A().withChanges(ok.map((p) => p.entry), [], { remove: drop }));
       pending.forEach((p) => S().remove('authPending', p.id));
-      UI.toast(`Applied ${pending.length} password change${pending.length > 1 ? 's' : ''}`);
-    } catch (e) { console.warn('pending password changes not applied', e); }
+      used.forEach((id) => { if (S().find('invites', id)) S().remove('invites', id); });
+      const nNew = ok.filter((p) => p.kind === 'signup').length, nPw = ok.length - nNew;
+      const parts = [nNew ? `${nNew} new account${nNew > 1 ? 's' : ''} (${ok.filter((p) => p.kind === 'signup').map((p) => p.name || p.by).join(', ')})` : '', nPw ? `${nPw} password change${nPw > 1 ? 's' : ''}` : ''].filter(Boolean);
+      if (parts.length) UI.toast('Confirmed ' + parts.join(' and '));
+      if (bad.length) { console.warn('pending logins rejected', bad.map((p) => p.by)); UI.toast(`Skipped ${bad.length} login change${bad.length > 1 ? 's' : ''} that did not match an invite or account`, { err: true }); }
+    } catch (e) { console.warn('pending logins not applied', e); }
+    finally { applying = false; }
+  }
+  /** an admin whose tab is locked hears about new accounts once per tab */
+  let nudged = '';
+  function nudgePending() {
+    if (!S().isAdmin() || A().adminKey()) return;
+    const sign = S().list('authPending').filter((p) => p.kind === 'signup');
+    const keyNow = sign.map((p) => p.id).join();
+    if (!sign.length || keyNow === nudged) return;
+    nudged = keyNow;
+    UI.toast(`${sign.map((p) => p.name || p.by).join(', ')} created ${sign.length > 1 ? 'accounts' : 'an account'}. Confirm so it works on every device.`, {
+      ms: 12000, action: { label: 'Confirm', onClick: () => adminKey().then(processPending).then(() => WP.render(), (e) => UI.toast(e.message, { err: true })) },
+    });
   }
 
   /* ---------- first-time admin setup ---------- */
@@ -268,7 +392,7 @@
     const st = status();
     UI.modal({
       title: 'Replace the shared data key', width: '500px',
-      body: h('div.stack', h('div.small.ink2', 'Use this when the key expires or to cut off a removed person’s browser. Everyone gets a new password.'), key, pws.map((x) => x.input), st),
+      body: h('div.stack', h('div.small.ink2', 'Use this when the key expires or to cut off a removed person’s browser. Everyone gets a new password, and open invite links stop working.'), key, pws.map((x) => x.input), st),
       actions: [{ label: 'Cancel' }, { label: 'Replace', primary: true, onClick: async () => {
         for (const x of pws) { const prob = A().passwordProblem(x.input.value); if (prob) { st.textContent = x.a.name + ': ' + prob; return false; } }
         try {
@@ -279,27 +403,103 @@
           const entries = [];
           for (const x of pws) entries.push(await A().makeEntry(payloadFor(x.a, key.value.trim(), ak), x.input.value));
           await A().publish({ v: 2, note: 'Encrypted sign-in entries for the wedding plan site.', users: entries }, ak);
-          UI.toast('Key replaced. Revoke the old key on GitHub.', { ms: 6000 });
+          S().list('invites').forEach((i) => S().remove('invites', i.id));
+          UI.toast('Key replaced. Revoke the old key on GitHub. Open invite links no longer work.', { ms: 6000 });
           return true;
         } catch (e) { st.textContent = e.message; return false; }
       } }],
     });
   }
 
+  /* ---------- admin: invite links ---------- */
+  const inviteLink = (code) => SITE_URL + '#/join/' + code;
+  function inviteDialog() {
+    const name = txt('Their name (optional)');
+    let side = 'bride', role = 'member', days = 14;
+    const st = status();
+    UI.modal({
+      title: 'Invite someone', width: '460px',
+      body: h('div.stack',
+        h('div.small.ink2', 'They open the link, choose their own username and password, and they’re in. The link works once.'),
+        name,
+        UI.seg(SIDES.map((x) => ({ value: x.value, label: x.label })), side, (v) => { side = v; }, { label: 'Side' }),
+        UI.seg(ROLES.map((x) => ({ value: x.value, label: x.label })), role, (v) => { role = v; }, { label: 'Role' }),
+        h('div.row-ctl.small', h('span.muted', 'Link works for'), UI.seg([{ value: 3, label: '3 days' }, { value: 14, label: '2 weeks' }, { value: 60, label: '2 months' }], days, (v) => { days = v; })),
+        st),
+      actions: [{ label: 'Cancel' }, { label: 'Create link', primary: true, onClick: async () => {
+        try {
+          const ak = await adminKey();
+          st.textContent = 'Creating…';
+          const pr = S().prefs();
+          const code = A().newInviteCode();
+          const exp = Date.now() + days * 864e5;
+          const payload = { k: WP.sync.cfg().token, s: side, r: role, n: name.value.trim(), by: pr.me, bn: pr.name || pr.me };
+          if (role === 'admin') payload.a = ak;
+          const entry = await A().makeInvite(payload, code, exp);
+          await A().publish(await A().withChanges([], [], { add: [entry] }), ak);
+          const link = inviteLink(code);
+          // admin invites carry the admin key, so their link is shown once and never stored in the shared plan
+          S().upsert('invites', { id: entry.id, name: payload.n, side, role, exp, by: pr.me, link: role === 'admin' ? '' : link });
+          setTimeout(() => showInvite(payload.n, link, exp, role), 0);
+          return true;
+        } catch (e) { st.textContent = e.message; return false; }
+      } }],
+    });
+  }
+  function showInvite(name, link, exp, role) {
+    const until = U.fmtDate(new Date(exp));
+    const text = `${name ? name + ', here' : 'Here'} is your invite to our wedding plan. Open it to create your account:\n${link}\n(works once, until ${until})`;
+    const copy = (t, what) => { navigator.clipboard && navigator.clipboard.writeText(t); UI.toast(what + ' copied'); return false; };
+    UI.modal({
+      title: 'Invite link' + (name ? ' for ' + name : ''), width: '480px',
+      body: h('div.stack',
+        h('input.input-lg', { type: 'text', readonly: true, value: link, on: { focus: (e) => e.target.select() } }),
+        h('pre.card', { style: { margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '.88rem' } }, text),
+        h('div.tiny.muted', 'Send it privately (KakaoTalk, iMessage). Anyone with the link can join until it is used or expires.'),
+        role === 'admin' ? UI.callout('🔑', 'This link gives admin rights and is not saved anywhere. Copy it now.', 'warn') : null),
+      actions: [{ label: 'Copy link', onClick: () => copy(link, 'Link') }, { label: 'Copy message', onClick: () => copy(text, 'Message') }, { label: 'Done', primary: true }],
+    });
+  }
+  async function cancelInvite(i) {
+    if (!(await UI.confirm(`Cancel the invite${i.name ? ' for ' + i.name : ''}? The link stops working.`, { danger: true, ok: 'Cancel invite' }))) return;
+    try {
+      const ak = await adminKey();
+      await A().publish(await A().withChanges([], [], { remove: [i.id] }), ak);
+      S().remove('invites', i.id);
+      UI.toast('Invite cancelled');
+    } catch (e) { UI.toast(e.message, { err: true }); }
+  }
+  function invitesTable() {
+    const invs = S().list('invites').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (!invs.length) return null;
+    const stat = (i) => (i.usedBy ? UI.tag('Joined · confirming', 'yellow') : i.exp < Date.now() ? UI.tag('Expired', 'gray') : UI.tag('Open until ' + U.fmtDate(new Date(i.exp)), 'blue'));
+    return h('div.stack', { style: { gap: '6px' } }, h('div.small.muted', 'Invite links'),
+      h('div.grid-wrap', h('table.grid',
+        h('thead', h('tr', h('th', 'For'), h('th', 'Side'), h('th', 'Role'), h('th', 'Status'), h('th', ''))),
+        h('tbody', invs.map((i) => h('tr',
+          h('td', i.name ? h('strong', i.name) : h('span.muted', 'Anyone with the link')), h('td', UI.pill(SIDES, i.side)), h('td', UI.pill(ROLES, i.role)), h('td', stat(i)),
+          h('td', { style: { textAlign: 'right' } },
+            i.link && !i.usedBy && i.exp > Date.now() ? h('button.btn.ghost.sm', { type: 'button', on: { click: () => showInvite(i.name, i.link, i.exp, i.role) } }, 'Show link') : null,
+            i.usedBy ? null : h('button.btn.ghost.sm.danger', { type: 'button', on: { click: () => cancelInvite(i) } }, i.exp < Date.now() ? 'Remove' : 'Cancel'))))))));
+  }
+
   function usersPanel() {
     const accs = S().list('accounts').sort((a, b) => (a.role === 'admin' ? -1 : 1) - (b.role === 'admin' ? -1 : 1) || String(a.name).localeCompare(String(b.name)));
-    const pending = S().list('authPending').length;
+    const pend = S().list('authPending');
+    const nNew = pend.filter((p) => p.kind === 'signup').length, nPw = pend.length - nNew;
+    const pendText = [nNew ? `${nNew} new account${nNew > 1 ? 's' : ''}` : '', nPw ? `${nPw} password change${nPw > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
     return UI.block('People & logins', h('div.stack',
       A().adminKey() ? null : UI.callout('🔒', h('span', 'Admin tools are locked in this tab. ', h('a', { href: '#', on: { click: (e) => { e.preventDefault(); adminKey().then(() => WP.render(), (err) => UI.toast(err.message, { err: true })); } } }, 'Unlock')), 'info'),
-      pending ? UI.callout('🔑', h('span', `${pending} password change${pending > 1 ? 's' : ''} waiting. `, h('a', { href: '#', on: { click: (e) => { e.preventDefault(); adminKey().then(processPending).then(() => WP.render()); } } }, 'Apply now')), 'warn') : null,
+      pend.length ? UI.callout('🔑', h('span', `${pendText} waiting to be confirmed. `, h('a', { href: '#', on: { click: (e) => { e.preventDefault(); adminKey().then(processPending).then(() => WP.render(), (err) => UI.toast(err.message, { err: true })); } } }, 'Confirm now')), 'warn') : null,
       h('div.grid-wrap', h('table.grid',
         h('thead', h('tr', h('th', 'Name'), h('th', 'Username'), h('th', 'Side'), h('th', 'Role'), h('th', ''))),
         h('tbody', accs.length ? accs.map((a) => h('tr',
           h('td', h('strong', a.name || a.username)), h('td.muted', a.username), h('td', UI.pill(SIDES, a.side)), h('td', UI.pill(ROLES, a.role)),
           h('td', { style: { textAlign: 'right' } },
             h('button.btn.ghost.sm', { type: 'button', on: { click: () => personDialog(a) } }, 'Reset password'),
-            a.username !== S().prefs().me ? h('button.btn.ghost.sm.danger', { type: 'button', on: { click: () => removePerson(a) } }, 'Remove') : null))) : h('tr', h('td', { colspan: 5 }, UI.empty('No accounts yet.'))))))),
-      { id: 'users', count: accs.length, actions: [h('button.btn.ghost.sm', { type: 'button', on: { click: rotateKey } }, 'Replace shared key'), h('button.btn.primary.sm', { type: 'button', on: { click: () => personDialog(null) } }, '＋ Add person')] });
+            a.username !== S().prefs().me ? h('button.btn.ghost.sm.danger', { type: 'button', on: { click: () => removePerson(a) } }, 'Remove') : null))) : h('tr', h('td', { colspan: 5 }, UI.empty('No accounts yet.')))))),
+      invitesTable()),
+      { id: 'users', count: accs.length, actions: [h('button.btn.ghost.sm', { type: 'button', on: { click: rotateKey } }, 'Replace shared key'), h('button.btn.ghost.sm', { type: 'button', title: 'You choose their username and password', on: { click: () => personDialog(null) } }, '＋ Add person'), h('button.btn.primary.sm', { type: 'button', title: 'They choose their own username and password', on: { click: inviteDialog } }, '＋ Invite by link')] });
   }
 
   function suggestPassword() {
@@ -308,5 +508,5 @@
     return words[r[0] % words.length] + '-' + words[r[1] % words.length] + '-' + (100 + (r[2] % 900));
   }
 
-  WP.signinUI = { open, account, signOut, changePassword, usersPanel, processPending, setupAdmin };
+  WP.signinUI = { open, account, signOut, changePassword, usersPanel, processPending, nudgePending, setupAdmin, createAccount, inviteDialog };
 })();

@@ -3,6 +3,10 @@
      id   = SHA-256("wp1:" + username)        → usernames are not readable from the file
      data = AES-GCM(payload) with a key from PBKDF2-SHA256(password, salt, 600k)
      payload = { k: data key, a: admin key (admins only), u: username, n: name, s: side, r: role }
+   Invites (auth.json "invites") work the same way with a random one-time code instead of a password:
+     id = SHA-256("wp1-invite:" + code), payload = { k, a?, s, r, n (suggested name), by, bn (inviter) }
+   The new person's browser decrypts it, builds their own entry and leaves it in the private plan (authPending);
+   the admin's browser then publishes that entry and deletes the invite.
    The data key can only read/write plan.json in the private data repo. The admin key can only write auth.json in the
    site repo, so the admin can add people, reset passwords and remove access from the site itself. */
 (function () {
@@ -20,6 +24,9 @@
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
   const norm = (u) => String(u || '').trim().toLowerCase();
+  const INV_ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789'; // 31 symbols, no look-alikes (0/o, 1/l/i)
+  /** accepts the bare code or the whole invite link */
+  const normCode = (c) => { let x = String(c || '').trim(); const m = x.match(/join\/([A-Za-z0-9-]+)/); if (m) x = m[1]; return x.toLowerCase().replace(/[^a-z0-9]/g, ''); };
 
   const A = (WP.auth = {
     SITE, DATA,
@@ -62,6 +69,33 @@
     },
     async makeEntry(payload, password) { return Object.assign({ id: await A.idFor(payload.u) }, await A.encrypt(payload, password)); },
 
+    /* ---- invites ---- */
+    normCode,
+    /** 12 random symbols (~59 bits), shown as xxxx-xxxx-xxxx */
+    newInviteCode() {
+      let out = '';
+      while (out.length < 12) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 248 && out.length < 12) out += INV_ALPHA[b % 31];
+      return out.slice(0, 4) + '-' + out.slice(4, 8) + '-' + out.slice(8);
+    },
+    async inviteId(code) {
+      const d = await crypto.subtle.digest('SHA-256', enc.encode('wp1-invite:' + normCode(code)));
+      return Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join('');
+    },
+    async makeInvite(payload, code, exp) { return Object.assign({ id: await A.inviteId(code), exp }, await A.encrypt(payload, normCode(code))); },
+    /** freshest auth.json → the invite for this code, decrypted; throws a readable message otherwise */
+    async readInvite(code) {
+      const c = normCode(code);
+      if (c.length < 12) throw new Error('That invite code looks incomplete. Paste the whole link.');
+      const cfg = await A.load();
+      const id = await A.inviteId(c);
+      const e = cfg && (cfg.invites || []).find((x) => x.id === id);
+      if (!e) throw new Error('This invite is not valid any more. It may have been used or cancelled; ask for a new link.');
+      if (e.exp && e.exp < Date.now()) throw new Error('This invite has expired. Ask for a new link.');
+      let p;
+      try { p = await A.decrypt(e, c); } catch (err) { throw new Error('This invite code does not match.'); }
+      return Object.assign({ id, exp: e.exp }, p);
+    },
+
     async signIn(username, password) {
       const cfg = A.config || (await A.load());
       if (!cfg) throw new Error('Sign-in is not set up yet.');
@@ -102,12 +136,15 @@
       throw new Error('Could not save ' + path + ' (try again).');
     },
 
-    /** apply changes to the current config: upsert entries, remove ids */
-    async withChanges(upserts = [], removeIds = []) {
+    /** apply changes to the current config: upsert entries, remove ids; inv = { add: [invite entries], remove: [invite ids] } */
+    async withChanges(upserts = [], removeIds = [], inv = {}) {
       const cfg = (await A.load()) || { v: 2, note: 'Encrypted sign-in entries for the wedding plan site.', users: [] };
       let users = cfg.users.filter((u) => !removeIds.includes(u.id));
       upserts.forEach((e) => { users = users.filter((u) => u.id !== e.id).concat(e); });
-      return { v: 2, note: cfg.note || 'Encrypted sign-in entries for the wedding plan site.', users };
+      const invites = (cfg.invites || []).filter((x) => !(inv.remove || []).includes(x.id)).concat(inv.add || []);
+      const out = { v: 2, note: cfg.note || 'Encrypted sign-in entries for the wedding plan site.', users };
+      if (invites.length) out.invites = invites;
+      return out;
     },
 
     usernameProblem(u) { return /^[a-z0-9._-]{3,24}$/.test(norm(u)) ? '' : 'Username: 3–24 letters, numbers, dots, dashes or underscores.'; },
