@@ -11,6 +11,9 @@
     return WP.DEFAULTS.catalog.categories.concat(custom);
   };
   C.groups = () => WP.DEFAULTS.catalog.groups;
+  /** groups kept apart from the wedding (the honeymoon) */
+  C.isSeparate = (gid) => !!(C.groups().find((g) => g.id === gid) || {}).separate;
+  C.weddingGroups = () => C.groups().filter((g) => !g.separate);
   C.cat = (id) => C.categories().find((c) => c.id === id);
   C.group = (id) => C.groups().find((g) => g.id === id);
 
@@ -120,6 +123,7 @@
   C.priceOf = function (opt, level, ov) {
     const o = ov && ov['price:' + opt.id];
     if (o != null && o !== '') return { v: U.num(o), quoted: true, low: U.num(o), high: U.num(o) };
+    if (opt.fromPlan === 'honeymoon') { const v = WP.honeymoonTotals ? Math.round(WP.honeymoonTotals().cash) : 0; return { v, low: v, high: v, quoted: false, fromPlan: true }; }
     const pick = (lv) => toKRW(opt[lv] != null ? opt[lv] : opt.typ, opt);
     return { v: pick(level), low: pick('low'), high: pick('high'), quoted: false };
   };
@@ -172,33 +176,43 @@
       items.push({ cat, lines, amount, low, high, payer, group: cat.group, usedBooked, skipped, wouldBe });
     }
 
-    const subtotal = U.sum(items, (i) => i.amount);
-    const subLow = U.sum(items, (i) => i.low), subHigh = U.sum(items, (i) => i.high);
-    const pct = U.num(sel.contingencyPct, 0) / 100;
-    const contingency = subtotal * pct;
-    const total = subtotal + contingency;
-
-    // payer split
-    const byPayer = { groom: 0, bride: 0, couple: 0 };
-    const addPay = (payer, amt) => {
-      if (payer === 'groom' || payer === 'bride' || payer === 'couple') byPayer[payer] += amt;
-      else if (payer === 'half') { byPayer.groom += amt / 2; byPayer.bride += amt / 2; }
-      else if (payer === 'guests') { byPayer.groom += amt * gn.groomShare; byPayer.bride += amt * (1 - gn.groomShare); }
-      else byPayer.couple += amt;
+    // the wedding and the honeymoon are totalled apart; the buffer, 축의금 net and per-guest cost are the wedding's
+    const part = (list, buffer) => {
+      const sub = U.sum(list, (i) => i.amount), c = sub * buffer;
+      return { items: list, subtotal: sub, contingency: c, total: sub + c, low: U.sum(list, (i) => i.low) * (1 + buffer), high: U.sum(list, (i) => i.high) * (1 + buffer) };
     };
-    items.forEach((i) => addPay(i.payer, i.amount));
-    byPayer.couple += contingency;
+    const pct = U.num(sel.contingencyPct, 0) / 100;
+    const wedding = part(items.filter((i) => !C.isSeparate(i.group)), pct);
+    const honeymoon = part(items.filter((i) => C.isSeparate(i.group)), 0);
+    const subtotal = wedding.subtotal + honeymoon.subtotal;
+    const contingency = wedding.contingency;
+    const total = wedding.total + honeymoon.total;
+
+    // payer split, for everything and for each part
+    const split = (list, extraCouple) => {
+      const b = { groom: 0, bride: 0, couple: extraCouple || 0 };
+      list.forEach(({ payer, amount: amt }) => {
+        if (payer === 'groom' || payer === 'bride' || payer === 'couple') b[payer] += amt;
+        else if (payer === 'half') { b.groom += amt / 2; b.bride += amt / 2; }
+        else if (payer === 'guests') { b.groom += amt * gn.groomShare; b.bride += amt * (1 - gn.groomShare); }
+        else b.couple += amt;
+      });
+      return b;
+    };
+    wedding.byPayer = split(wedding.items, contingency);
+    honeymoon.byPayer = split(honeymoon.items, 0);
+    const byPayer = split(items, contingency);
 
     const byGroup = {};
     items.forEach((i) => { byGroup[i.group] = (byGroup[i.group] || 0) + i.amount; });
 
     const gifts = C.gifts(sel, gn);
     return {
-      sel, level, gn, items, subtotal, contingency, total,
-      low: subLow * (1 + pct), high: subHigh * (1 + pct),
+      sel, level, gn, items, subtotal, contingency, total, wedding, honeymoon,
+      low: wedding.low + honeymoon.low, high: wedding.high + honeymoon.high,
       byPayer, byGroup, gifts,
-      net: total - gifts.total,
-      perGuest: gn.total ? total / gn.total : 0,
+      net: wedding.total - gifts.total,
+      perGuest: gn.total ? wedding.total / gn.total : 0,
     };
   };
 
@@ -238,7 +252,7 @@
       if (out.length >= limit) { truncated = true; return; }
       if (i === order.length) {
         const r = C.compute(sel, ov);
-        out.push({ sel: Object.assign({}, sel), total: r.total, net: r.net, low: r.low, high: r.high, byGroup: r.byGroup, billed: r.gn.billed });
+        out.push({ sel: Object.assign({}, sel), total: r.total, wedding: r.wedding.total, honeymoon: r.honeymoon.total, net: r.net, low: r.low, high: r.high, byGroup: r.byGroup, billed: r.gn.billed });
         return;
       }
       const d = order[i];

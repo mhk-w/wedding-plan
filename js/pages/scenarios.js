@@ -5,7 +5,7 @@
   let lastRun = null;
 
   const optName = (catId, id) => { const o = C.option(catId, id); return o ? o.en : '—'; };
-  const parts = (r) => C.groups().map((g) => ({ label: g.en, value: r.byGroup[g.id] || 0, color: WP.groupColor(g.id) }));
+  const parts = (r) => C.weddingGroups().map((g) => ({ label: g.en, value: r.byGroup[g.id] || 0, color: WP.groupColor(g.id) }));
 
   async function loadScenario(s) {
     if (!(await UI.confirm(`Load “${s.name}” into the budget? Current choices are replaced.`, { ok: 'Load' }))) return;
@@ -25,7 +25,7 @@
     return h('div.gcard' + (current ? '.selected' : ''),
       h('div.g-title', current ? '● ' : '', s.name),
       h('div.g-props', venue ? UI.tag(venue.venueId === 'snu' ? 'SNU' : venue.venueId === 'sarang' ? 'SaRang' : 'Other', venue.venueId === 'snu' ? 'blue' : venue.venueId === 'sarang' ? 'purple' : 'gray') : null, h('span', venue ? venue.en.replace(/^.*· /, '') : '')),
-      h('div', h('div.g-big', U.krw(r.total)), h('div.tiny.muted', `net ${U.krw(r.net)} · ${r.gn.billed} billed`)),
+      h('div', h('div.g-big', U.krw(r.wedding.total)), h('div.tiny.muted', `wedding · after 축의금 ${U.krw(r.net)} · ${r.gn.billed} billed`), h('div.tiny.muted', `+ honeymoon ${U.krw(r.honeymoon.total)}`)),
       UI.stackbar(parts(r)),
       h('div.g-foot', actions));
   }
@@ -40,7 +40,10 @@
         return h('tr' + (same ? '.done' : ''), h('td', h('span.swatch', { style: { background: WP.groupColor(cat.group), marginRight: '6px' } }), cat.en),
           items.map((i) => h('td', { title: i && i.lines.length ? i.lines.map((l) => l.opt.en).join(', ') : '' }, i && i.amount ? U.krw(i.amount) : '—', i && i.lines.length === 1 ? h('span.muted.tiny', { style: { marginLeft: '6px' } }, i.lines[0].opt.en.slice(0, 22)) : null)));
       })),
-      h('tfoot', h('tr', h('td', 'Total'), results.map(({ r }) => h('td', { style: { fontWeight: 700 } }, U.krw(r.total)))))));
+      h('tfoot',
+        h('tr', h('td', '💍 Wedding'), results.map(({ r }) => h('td', { style: { fontWeight: 700 } }, U.krw(r.wedding.total)))),
+        h('tr', h('td', '🌴 Honeymoon'), results.map(({ r }) => h('td', U.krw(r.honeymoon.total)))),
+        h('tr', h('td.muted', 'Wedding + honeymoon'), results.map(({ r }) => h('td.muted', U.krw(r.total)))))));
   }
 
   /* ---------- explorer ---------- */
@@ -87,7 +90,7 @@
       ])));
       const varied = list.map((d) => d.cat);
       out.appendChild(h('div.grid-wrap', { style: { maxHeight: '60vh' } }, h('table.grid',
-        h('thead', h('tr', h('th', { style: { width: '44px' } }, '#'), varied.map((c) => h('th', C.cat(c).en)), h('th.num', 'Total'), h('th.num', 'Net'), h('th', ''))),
+        h('thead', h('tr', h('th', { style: { width: '44px' } }, '#'), varied.map((c) => h('th', C.cat(c).en)), h('th.num', 'Total'), h('th.num', { title: 'Wedding total minus 축의금 (the honeymoon is not included)' }, 'Wedding after 축의금'), h('th', ''))),
         h('tbody', rows.slice(0, 150).map((r, i) => {
           const res2 = C.resolve(r.sel);
           return h('tr', h('td.rownum', String(i + 1)), varied.map((c) => h('td.small', optName(c, res2['cat:' + c]))), h('td.num', h('strong', U.krw(r.total))), h('td.num.muted', U.krw(r.net)),

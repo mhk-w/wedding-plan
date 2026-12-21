@@ -159,8 +159,10 @@
     { id: 'media', en: 'Photo & video', ko: '본식 촬영' },
     { id: 'attire', en: 'Rings & attire', ko: '예물·예복·한복' },
     { id: 'family', en: 'Family & invitations', ko: '상견례·예단·청첩장' },
-    { id: 'travel', en: 'Travel & honeymoon', ko: '항공·신혼여행' },
+    { id: 'travel', en: 'Travel to Seoul', ko: '항공·숙소' },
     { id: 'other', en: 'Other costs', ko: '기타' },
+    // kept apart: never part of the wedding total, 축의금 net or per-guest cost
+    { id: 'honeymoon', en: 'Honeymoon', ko: '신혼여행', separate: true },
   ];
 
   const SDM_PHOTO = ['sdm-separate', 'sdm-dm'];
@@ -415,14 +417,15 @@
         { id: 'ld-family', en: 'Stay with family', low: 0, typ: 0, high: 0, conf: 'high' },
         { id: 'ld-hotel', en: 'Hotel / Airbnb (estimate)', unit: 'perNight', qty: 10, qtyLabel: 'Nights', low: 10 * M, typ: 15 * M, high: 25 * M, conf: 'low', note: 'Not researched; set your own rate.' },
       ] },
-    { id: 'honeymoon', group: 'travel', en: 'Honeymoon', ko: '신혼여행', type: 'single', payer: 'couple', dflt: 'hm-eu-points',
-      desc: 'Italy & Switzerland after the wedding. Flights and hotels on points, so the budget here is the cash part; the Honeymoon page itemizes it.',
+    { id: 'honeymoon', group: 'honeymoon', en: 'Honeymoon', ko: '신혼여행', type: 'single', payer: 'couple', dflt: 'hm-plan',
+      desc: 'Italy & Switzerland after the wedding, kept separate from the wedding total. Flights and hotels are on points, so this is the cash part. The first option follows the Honeymoon page as you plan it.',
       options: [
-        { id: 'hm-eu-points', en: 'Italy & Switzerland · flights & hotels on points', low: 500 * M, typ: 800 * M, high: 1200 * M, conf: 'low', note: 'Cash part: award taxes, trains, food, spas, activities (shopping not included). Replace with the Honeymoon page total.' },
+        { id: 'hm-plan', en: 'From the Honeymoon page', fromPlan: 'honeymoon', note: 'Follows the Honeymoon page: award taxes, cash hotels, trains, food, spas, shopping and sights you have picked. Points are not counted.' },
+        { id: 'hm-eu-points', en: 'Italy & Switzerland · flights & hotels on points', low: 500 * M, typ: 800 * M, high: 1200 * M, conf: 'low', note: 'Rough cash part before itemizing: award taxes, trains, food, spas, activities (shopping not included).' },
         { id: 'hm-eu-cash', en: 'Italy & Switzerland · all cash', low: 2500 * M, typ: 3200 * M, high: 4500 * M, conf: 'low', note: 'Rough: business fares plus 13 nights in 4–5★ hotels for two.' },
         { id: 'hm-avg', en: 'Survey average honeymoon', low: 1030 * M, typ: 1030 * M, high: 1030 * M, conf: 'med', src: ['duo2026'] },
       ] },
-    { id: 'usReception', group: 'travel', en: 'US gathering for friends', ko: '미국 피로연', type: 'single', payer: 'couple', dflt: 'us-none',
+    { id: 'usReception', group: 'other', en: 'US gathering for friends', ko: '미국 피로연', type: 'single', payer: 'couple', dflt: 'us-none',
       options: [
         { id: 'us-none', en: 'None', low: 0, typ: 0, high: 0, conf: 'high' },
         { id: 'us-sf', en: 'Small dinner in the Bay Area', unit: 'perPerson', qty: 30, qtyLabel: 'Guests', cur: 'USD', low: 100, typ: 150, high: 200, conf: 'low', src: ['sf-private'], note: 'All-in estimate incl. service and tax.' },

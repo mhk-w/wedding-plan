@@ -66,10 +66,10 @@
     const amex = U.num(S().kv('prep', 'hm.amex', 200000));
     const card = (route, label, value, sub, extra) => h('button.kcard', { type: 'button', on: { click: () => WP.go(route) } }, h('div.k-label', h('span', label), h('span', '→')), h('div.k-value', value), sub ? h('div.k-sub', sub) : null, extra || null);
     return h('div.kcards.four',
-      card('budget', 'Budget', U.krw(r.total), (U.showUSD() ? U.usd(r.total) + ' · ' : '') + 'net ' + U.krw(r.net), WP.budgetSegbar(r, true)),
+      card('budget', '💍 Wedding budget', U.krw(r.wedding.total), (U.showUSD() ? U.usd(r.wedding.total) + ' · ' : '') + 'after 축의금 ' + U.krw(r.net), WP.budgetSegbar(r, true)),
       card('guests-groom', 'Guests', String(g.total), `${g.groom} groom · ${g.bride} bride${replies ? ' · ' + replies + ' replied' : ''}`,
         h('div.segbar.thin', h('div', { style: { flex: String(g.groom || 1), background: 'var(--s1)' } }), h('div', { style: { flex: String(g.bride || 1), background: 'var(--s5)' } }))),
-      card('honeymoon', 'Honeymoon', hmT ? hmT.nights + ' nights' : '—', stops.map((x) => x.name.split(' ')[0]).join(' → '),
+      card('honeymoon', '🌴 Honeymoon', U.krw(r.honeymoon.total), (hmT ? hmT.nights + ' nights · ' : '') + stops.map((x) => x.name.split(' ')[0]).join(' → '),
         hmT ? h('div.k-sub', { style: { color: hmT.amexPts > amex ? 'var(--bad-ink)' : 'var(--good-ink)' } }, hmT.amexPts > amex ? `✈️ ${Math.round((hmT.amexPts - amex) / 1000)}k miles short` : '✈️ miles covered') : null),
       card('timeline', 'Checklist', Math.round(100 * done / Math.max(1, tasks.length)) + '%', overdue ? h('span.overdue', overdue + ' overdue') : `${done} of ${tasks.length} done`, h('div.meter.accent', h('div', { style: { width: (100 * done / Math.max(1, tasks.length)) + '%' } }))));
   }

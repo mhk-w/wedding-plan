@@ -45,6 +45,7 @@
           h('label.inline.small', UI.toggle(!item.skipped, (v) => set('skip:' + catId, v ? undefined : true), 'Include in budget'), item.skipped ? 'Ignored in totals' : 'Included in totals')),
         item.inactive ? h('div', { style: { marginTop: '10px' } }, UI.callout('📦', cat.inactiveText || 'Covered by your package.', 'info')) : null,
         cat.desc ? h('p.small.ink2', cat.desc) : null,
+        C.isSeparate(cat.group) ? h('div.btn-row', { style: { marginBottom: '8px' } }, UI.tag('separate from the wedding', 'red'), cat.id === 'honeymoon' ? h('a.btn.ghost.sm', { href: '#/honeymoon' }, 'Open the Honeymoon page →') : null) : null,
         (cat.imgs || []).filter((x) => !x.venue || x.venue === C.venueIdOf(sel)).length ? h('div.cat-photos', cat.imgs.filter((x) => !x.venue || x.venue === C.venueIdOf(sel)).map((x) => h('figure', h('a', { href: x.url, target: '_blank', rel: 'noopener' }, h('img', { src: x.url, alt: x.caption, loading: 'lazy', referrerpolicy: 'no-referrer', on: { error: (e) => e.target.closest('figure').remove() } })), h('figcaption', x.caption, x.src ? [' ', UI.src(x.src)] : null)))) : null,
         h('h3', cat.type === 'multi' ? 'Options · pick any' : 'Options · pick one'),
         h('div.opts', avail.map((o) => {
@@ -214,39 +215,55 @@
 
   /* ---------- top: totals, split, who pays ---------- */
   function segbar(r, thin) {
-    const parts = C.groups().map((g) => ({ g, v: r.byGroup[g.id] || 0 })).filter((x) => x.v > 0);
+    const parts = C.weddingGroups().map((g) => ({ g, v: r.byGroup[g.id] || 0 })).filter((x) => x.v > 0);
     const tot = U.sum(parts, (x) => x.v) || 1;
     return h('div.segbar' + (thin ? '.thin' : ''), parts.map((x) => {
       const pct = Math.round(100 * x.v / tot);
       const seg = h('div', { style: { flex: String(x.v), background: groupColor(x.g.id) }, tabindex: thin ? null : '0' }, !thin && pct >= 8 ? pct + '%' : '');
-      UI.tip(seg, () => h('div', h('strong', x.g.en), h('div', U.moneyText(x.v)), h('div.muted', pct + '% of the total')));
+      UI.tip(seg, () => h('div', h('strong', x.g.en), h('div', U.moneyText(x.v)), h('div.muted', pct + '% of the wedding')));
       return seg;
     }));
   }
   WP.budgetSegbar = segbar;
 
   function topCards(r) {
-    const g = r.gn;
+    const g = r.gn, W = r.wedding, H = r.honeymoon;
     const skipped = r.items.filter((i) => i.skipped);
     const payRow = (label, color, v) => h('div.sum-row', { style: { alignItems: 'center' } }, h('span.pill.c-' + color, label), U.money2(v));
+    const hm = H.items.find((i) => i.cat.id === 'honeymoon');
+    const hmOpt = hm && hm.lines[0] && hm.lines[0].opt;
+    const hmT = WP.honeymoonTotals ? WP.honeymoonTotals() : null;
+    const hmSource = !hm ? '' : hm.skipped ? 'Left out of the totals' : !hmOpt ? 'Nothing picked' : hm.lines[0].quoted ? 'Your number' : hmOpt.fromPlan ? 'From the Honeymoon page' : 'Estimate · ' + hmOpt.en;
+    const extraHm = H.items.filter((i) => i.cat.id !== 'honeymoon' && i.amount > 0);
     return h('div.budget-top',
-      h('div.card',
-        h('div.card-label', 'Estimated total'),
-        U.money2(r.total, { cls: 'big left' }),
-        h('div.tiny.muted', `range ${U.krw(r.low)}–${U.krw(r.high)}` + (r.contingency ? ` · incl. ${r.sel.contingencyPct}% buffer` : '')),
+      h('div.card.bt-main',
+        h('div.card-label', '💍 Wedding'),
+        U.money2(W.total, { cls: 'big left' }),
+        h('div.tiny.muted', `range ${U.krw(W.low)}–${U.krw(W.high)}` + (W.contingency ? ` · incl. ${r.sel.contingencyPct}% buffer` : '')),
         segbar(r),
-        UI.legend(C.groups().filter((x) => r.byGroup[x.id] > 0).map((x) => ({ label: x.en, color: groupColor(x.id) })))),
+        UI.legend(C.weddingGroups().filter((x) => r.byGroup[x.id] > 0).map((x) => ({ label: x.en, color: groupColor(x.id) })))),
+      h('div.card.bt-hm',
+        h('div.card-label', '🌴 Honeymoon'),
+        U.money2(H.total, { cls: 'big left' }),
+        h('div.tiny.muted', hmSource + (extraHm.length ? ` · plus ${extraHm.length} line${extraHm.length > 1 ? 's' : ''} you added` : '')),
+        hmT ? h('div.tiny.muted', `Cash only · ${hmT.nights} nights, ${Math.round(hmT.amexPts / 1000)}k miles + ${Math.round(hmT.hyattPts / 1000)}k Hyatt pts on points`) : null,
+        h('div.divider'),
+        h('div.sum-row', h('span.muted', 'Both together'), h('span.v', U.krw(r.total))),
+        h('div.btn-row', { style: { marginTop: '6px' } },
+          h('a.btn.ghost.sm', { href: '#/honeymoon' }, 'Plan it →'),
+          hm && hmOpt && !hmOpt.fromPlan && !hm.lines[0].quoted ? h('button.btn.ghost.sm', { type: 'button', title: 'Use the itemized total from the Honeymoon page', on: { click: () => S().setSel('cat:honeymoon', 'hm-plan') } }, 'Use the plan’s total') : null)),
       h('div.card',
-        h('div.card-label', 'After 축의금'),
+        h('div.card-label', 'Wedding after 축의금'),
         U.money2(r.net, { cls: 'big left' }),
         h('div.divider'),
         h('div.sum-row', h('span.muted', '축의금 estimate'), h('span.v', '− ' + U.krw(r.gifts.total))),
         h('div.sum-row', h('span.muted', 'Guests expected / billed'), h('span.v', `${g.total} / ${g.billed}`)),
-        h('div.sum-row', h('span.muted', 'Per attending guest'), h('span.v', U.krw(r.perGuest)))),
+        h('div.sum-row', h('span.muted', 'Wedding per guest'), h('span.v', U.krw(r.perGuest)))),
       h('div.card',
-        h('div.card-label', 'Who pays'),
-        h('div.stack', { style: { gap: '6px', marginTop: '6px' } }, payRow('Couple', 'purple', r.byPayer.couple), payRow('Groom side', 'blue', r.byPayer.groom), payRow('Bride side', 'pink', r.byPayer.bride)),
+        h('div.card-label', 'Who pays for the wedding'),
+        h('div.stack', { style: { gap: '6px', marginTop: '6px' } }, payRow('Couple', 'purple', W.byPayer.couple), payRow('Groom side', 'blue', W.byPayer.groom), payRow('Bride side', 'pink', W.byPayer.bride)),
         h('div.tiny.muted', { style: { marginTop: '8px' } }, `축의금 · groom side ≈ ${U.krw(r.gifts.groom.total)}, bride side ≈ ${U.krw(r.gifts.bride.total)}`),
+        H.total ? h('div.tiny.muted', { style: { marginTop: '4px' } }, 'Honeymoon · ' + ['couple', 'groom', 'bride'].filter((k) => H.byPayer[k] > 0).map((k) => ({ couple: 'couple', groom: 'groom side', bride: 'bride side' }[k] + ' ' + U.krw(H.byPayer[k]))).join(', ')) : null,
         skipped.length ? h('div.tiny.muted', { style: { marginTop: '4px' } }, `${skipped.length} row${skipped.length > 1 ? 's' : ''} ignored (${U.krw(U.sum(skipped, (i) => i.wouldBe))})`) : null));
   }
 
@@ -270,7 +287,7 @@
     const sub = U.sum(items, (i) => i.amount);
     const head = h('div.bsec-head', { role: 'button', tabindex: '0', 'aria-expanded': String(!coll) },
       h('span.caret', '▸'), h('span.gbar', { style: { background: groupColor(g.id) } }),
-      h('div', h('h3', g.en, ' ', h('span.ko', g.ko)), h('div.tiny.muted', `${items.filter((i) => i.amount > 0).length} of ${items.length} ${items.length === 1 ? 'line' : 'lines'} · ${Math.round(100 * sub / Math.max(1, r.subtotal))}% of the budget`)),
+      h('div', h('h3', g.en, ' ', h('span.ko', g.ko)), h('div.tiny.muted', `${items.filter((i) => i.amount > 0).length} of ${items.length} ${items.length === 1 ? 'line' : 'lines'} · ` + (g.separate ? 'not part of the wedding total' : `${Math.round(100 * sub / Math.max(1, r.wedding.subtotal))}% of the wedding`))),
       h('span.right', U.money2(sub)));
     const toggle = () => { const c = Object.assign({}, S().prefs().collapsed || {}); c[key] = !coll; S().prefs().collapsed = c; U.lsSet('wp.prefs.v1', S().prefs()); WP.render(); };
     head.addEventListener('click', toggle);
@@ -293,8 +310,10 @@
   }
 
   function copySummary(r) {
-    const lines = [`[결혼 예산] ${U.krw(r.total)} (${U.usd(r.total)}) · 축의금 후 ${U.krw(r.net)}`, `하객 ${r.gn.total}명 / 보증 ${r.gn.billed}명`];
-    r.items.filter((i) => i.amount > 0).forEach((i) => lines.push(`- ${i.cat.ko || i.cat.en}: ${i.lines.map((l) => l.opt.ko || l.opt.en).join(', ')} … ${U.krw(i.amount)}`));
+    const row = (i) => `- ${i.cat.ko || i.cat.en}: ${i.lines.map((l) => l.opt.ko || l.opt.en).join(', ')} … ${U.krw(i.amount)}`;
+    const lines = [`[결혼식 예산] ${U.krw(r.wedding.total)} (${U.usd(r.wedding.total)}) · 축의금 후 ${U.krw(r.net)}`, `하객 ${r.gn.total}명 / 보증 ${r.gn.billed}명`];
+    r.wedding.items.filter((i) => i.amount > 0).forEach((i) => lines.push(row(i)));
+    if (r.honeymoon.total) { lines.push('', `[신혼여행] ${U.krw(r.honeymoon.total)} (${U.usd(r.honeymoon.total)})`); r.honeymoon.items.filter((i) => i.amount > 0).forEach((i) => lines.push(row(i))); lines.push('', `합계 ${U.krw(r.total)}`); }
     (navigator.clipboard ? navigator.clipboard.writeText(lines.join('\n')) : Promise.reject()).then(() => UI.toast('Copied for KakaoTalk'), () => UI.toast('Copy failed', { err: true }));
   }
 
@@ -338,7 +357,12 @@
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '🛟 ', h('b', (sel.contingencyPct || 0) + '%'), ' buffer'),
         h('button.chip', { type: 'button', on: { click: openAssumptions } }, '💱 $1 = ', h('b', U.num(S().setting('fx'), 0).toLocaleString() + '원')),
         sel.useBooked ? h('button.chip', { type: 'button', on: { click: openAssumptions } }, '📌 ', h('b', 'booked quotes on')) : null));
-      C.groups().forEach((grp) => { const items = r.items.filter((i) => i.group === grp.id); if (items.length) view.appendChild(section(grp, items, r)); });
+      C.weddingGroups().forEach((grp) => { const items = r.items.filter((i) => i.group === grp.id); if (items.length) view.appendChild(section(grp, items, r)); });
+      const sep = C.groups().filter((grp) => grp.separate && r.items.some((i) => i.group === grp.id));
+      if (sep.length) {
+        view.appendChild(h('div.bsep', h('span.bsep-l', '🌴 After the wedding'), h('span.muted', 'Counted on its own, not in the wedding total, 축의금 or per-guest cost')));
+        sep.forEach((grp) => view.appendChild(section(grp, r.items.filter((i) => i.group === grp.id), r)));
+      }
       view.appendChild(h('div.btn-row', h('button.btn.sm', { type: 'button', on: { click: () => lineDialog('other') } }, '＋ Add a cost line'), h('button.btn.ghost.sm', { type: 'button', on: { click: addCustomOption } }, '＋ Add an option to a category'), h('a.btn.ghost.sm', { href: '#/scenarios' }, 'Compare scenarios →')));
     },
   };

@@ -236,10 +236,21 @@
     return h('div',
       h('div.small', { style: { fontWeight: 650 } }, 'Cash budget'),
       h('div', { style: { margin: '2px 0 6px' } }, U.money2(t.cash, { cls: 'left' })),
+      budgetLink(),
       rows.map(([l, v]) => h('div.sum-row', h('span.muted', l), h('span.v', U.krw(v)))),
       h('div.divider'),
       pointsMeter('AMEX → Flying Blue', t.amexPts, U.num(prep('amex', 200000)), U.num(prep('ur', 0)), 'var(--s1)'),
       pointsMeter('Chase UR → Hyatt', t.hyattPts, U.num(prep('hyatt', 0)) + U.num(prep('ur', 0)), 0, 'var(--s7)'));
+  }
+  /** what the Budget counts for the honeymoon (kept apart from the wedding), with a one-click link to this plan */
+  function budgetLink() {
+    const r = WP.calc.compute(S().selection(), S().overrides());
+    const hm = r.items.find((i) => i.cat.id === 'honeymoon');
+    const l = hm && hm.lines[0];
+    if (l && l.opt.fromPlan && !l.quoted && !hm.skipped) return h('div.tiny.muted', { style: { marginBottom: '6px' } }, '✓ The Budget counts this, separate from the wedding');
+    const why = !hm || hm.skipped ? 'left out' : !l ? 'nothing picked' : l.quoted ? 'your number' : l.opt.en;
+    return h('div.tiny.muted', { style: { marginBottom: '6px' } }, `Budget counts ${U.krw(hm ? hm.wouldBe : 0)} (${why}) · `,
+      h('a', { href: '#', on: { click: (e) => { e.preventDefault(); S().setKV('selection', 'skip:honeymoon', undefined, { silent: true }); S().setSel('cat:honeymoon', 'hm-plan'); UI.toast('The Budget now follows this plan'); } } }, 'Use this total'));
   }
   function pointsMeter(label, need, have, backup, color) {
     const pct = need ? Math.min(100, 100 * have / need) : 100;
@@ -338,7 +349,7 @@
         h('div.kcard', h('div.k-label', 'Cash budget'), h('div.k-value', U.krw(t.cash)), h('div.k-sub', U.showUSD() ? U.usd(t.cash) + ' · €' + Math.round(t.cash / U.rate('EUR')).toLocaleString() : '')),
         h('div.kcard', h('div.k-label', 'Flying Blue miles'), h('div.k-value', Math.round(t.amexPts).toLocaleString()), h('div.k-sub', `of ${U.num(prep('amex', 200000)).toLocaleString()} AMEX points`), h('div.meter', h('div', { style: { width: Math.min(100, 100 * t.amexPts / Math.max(1, U.num(prep('amex', 200000)))) + '%', background: t.amexPts > U.num(prep('amex', 200000)) ? 'var(--s8)' : 'var(--s1)' } }))),
         h('div.kcard', h('div.k-label', 'Hyatt points'), h('div.k-value', Math.round(t.hyattPts).toLocaleString()), h('div.k-sub', 'from Chase UR (1:1)')),
-        h('div.kcard', h('div.k-label', 'In the wedding budget'), h('div.k-value', hmItem ? U.krw(hmItem.amount) : '—'), h('div.k-sub', hmOpt ? hmOpt.en : ''))));
+        h('div.kcard', h('div.k-label', 'In the Budget'), h('div.k-value', hmItem ? U.krw(hmItem.amount) : '—'), h('div.k-sub', 'apart from the wedding' + (hmOpt && !hmOpt.fromPlan ? ' · ' + hmOpt.en : '')))));
       if (t.cash > 0 && hmOpt && Math.abs(t.cash - hmItem.amount) > 10000) view.appendChild(h('div', { style: { marginTop: '10px' } }, UI.callout('🔗', h('span', `This plan’s cash cost is ${U.krw(t.cash)}. `, h('a', { href: '#', on: { click: (e) => { e.preventDefault(); S().setKV('overrides', 'price:' + hmOpt.id, Math.round(t.cash)); UI.toast('Budget updated'); } } }, 'Use it in the wedding budget')), 'info')));
       let current = UI.viewState('honeymoon', 'overview');
       if (current === 'map') current = 'overview';

@@ -11,7 +11,7 @@
     UI.drawer({
       body: h('div',
         h('div.drawer-title', label),
-        UI.props([['Guests invited', String(sm.guests)], ['Tasks done', `${sm.tasksDone} / ${sm.tasks}`], ['Vendors', String(sm.vendors)], ['Budget then', U.krw(r.total) + ' (at today’s prices)']]),
+        UI.props([['Guests invited', String(sm.guests)], ['Tasks done', `${sm.tasksDone} / ${sm.tasks}`], ['Vendors', String(sm.vendors)], ['Wedding budget then', U.krw(r.wedding.total) + ' (at today’s prices)'], ['Honeymoon then', U.krw(r.honeymoon.total)]]),
         h('h3', 'Different from today'),
         h('ul.small.ink2', { style: { paddingLeft: '18px' } }, WP.history.diff(data).map((d) => h('li', d))),
         h('div.btn-row', { style: { marginTop: '16px' } },
